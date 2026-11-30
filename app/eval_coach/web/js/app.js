@@ -60,6 +60,8 @@ const app = {
   autoStartAsked: null, // the step the page already asked the server to open an AI window for, in this visit
 };
 
+const CONNECTION_NOTICE = 'The terminal connection dropped. Trying to reconnect…';
+
 let noticeId = 0;
 
 function reportError(err) {
@@ -72,6 +74,13 @@ function reportError(err) {
   noticeId += 1;
   app.notices.push({ id: noticeId, message });
   scheduleRender();
+}
+
+// Takes a notice away once what it reported has gone (for example the terminal connection is back).
+function clearNotice(message) {
+  const before = app.notices.length;
+  app.notices = app.notices.filter((n) => n.message !== message);
+  if (app.notices.length !== before) scheduleRender();
 }
 
 // ---- saving -------------------------------------------------------------
@@ -1232,6 +1241,7 @@ function buildContext() {
     },
     text: (state && state.course_text) || {},
     seriesOpen: app.seriesOpen,
+    partId: app.part,
     demoRevealed: app.demoRevealed,
     // The sidebar shows the Series map's form on the map and on Settings opened from it.
     mapNav: Boolean(rawState && rawState.series && (view === 'series' || (view === 'settings' && app.settingsFrom === 'series'))),
@@ -1473,7 +1483,8 @@ function startTerminal() {
     onConnection: (connected) => {
       if (!connected) app.connectionDrops = (app.connectionDrops || 0) + 1;
       else app.connectionDrops = 0;
-      if (app.connectionDrops === 3) reportError('The terminal connection dropped. Trying to reconnect…');
+      if (app.connectionDrops === 3) reportError(CONNECTION_NOTICE);
+      if (connected) clearNotice(CONNECTION_NOTICE);
     },
     onError: reportError,
     onLeave: () => {

@@ -251,5 +251,9 @@ test.describe('every Part 5 step opens', () => {
     await page.locator('#check-work').click();
     await expect(page.locator('body')).toContainText('The audit is complete');
     expect((await stepView(request, 'audit-handoff')).status).toBe('done');
+    // Part 6 is a live meeting: only Return shows, with one plain line.
+    await expect(page.locator('#part-end-return')).toHaveText('Return to Series Map');
+    await expect(page.locator('#part-end-start')).toHaveCount(0);
+    await expect(page.locator('#part-end-line')).toHaveText('Part 6 is a live meeting, so there is nothing to open next.');
   });
 });

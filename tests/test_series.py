@@ -85,8 +85,22 @@ class SeriesContent(unittest.TestCase):
                 self.assertEqual(part["ui"]["brand_sub"], "Part 4 \u00b7 Iterating with evaluation-driven development")
             elif part["id"] == "part-5":
                 self.assertEqual(part["ui"]["brand_sub"], "Part 5 \u00b7 Load-bearing audit and packaging")
+            elif part["id"] == "part-3":
+                self.assertEqual(sorted(part["ui"]), ["finished_body", "finished_title"])
             else:
                 self.assertNotIn("ui", part)
+
+    def test_the_end_of_a_part_words_are_plain_and_name_no_one(self):
+        words = series()["ui"]
+        self.assertEqual(words["end_return"], "Return to Series Map")
+        self.assertEqual(words["end_start"], "Start Part {n}: {title}")
+        for key in ("end_return", "end_start", "end_live", "end_soon"):
+            with self.subTest(key=key):
+                text = words[key].lower()
+                self.assertNotIn("session", text)
+                self.assertNotRegex(text, r"https?:|www\.|@")
+                for needle in POINTERS:
+                    self.assertNotIn(needle, text)
 
     def test_part_six_says_it_is_a_live_meeting_and_points_to_no_one(self):
         data = series()

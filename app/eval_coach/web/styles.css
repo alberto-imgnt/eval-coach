@@ -1043,6 +1043,10 @@ dialog.overlay {
 /* ---- finished ------------------------------------------------------------ */
 
 .finished-page { padding: 2.5rem 2.25rem; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--rule); box-shadow: var(--shadow-2); position: relative; overflow: hidden; }
+.part-end { margin-top: 1.5rem; }
+.part-end .row { flex-wrap: wrap; }
+.part-end .hint { margin: 0.6rem 0 0; }
+.restart-row { margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--rule); }
 .finished-page::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--grad); }
 .finished-badge {
   display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-bottom: 1.25rem; border-radius: 18px;

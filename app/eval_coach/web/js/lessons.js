@@ -5,7 +5,7 @@ import { aiWindowLink } from './ai-window.js';
 import { isWide } from './chrome.js';
 import { h } from './dom.js';
 import { renderMarkdown } from './markdown.js';
-import { actionButton, lockIcon, lockTip, lockTipId, lockedProps, modelToggle, resultTables, section } from './ui.js';
+import { actionButton, isPartEndItem, lockIcon, lockTip, lockTipId, lockedProps, modelToggle, renderPartEnd, resultTables, section } from './ui.js';
 
 const COURSE_LABEL = 'Course';
 const SAMPLE_LABEL = 'Start from a sample';
@@ -1024,6 +1024,7 @@ function renderLessonActions(ctx, lesson) {
     { class: 'lesson-actions', key: 'actions' },
     h('p', { class: 'hint' }, lesson.status === 'skipped' ? tx(ctx, 'skipped_note') : tx(ctx, 'done_note')),
     current ? h('div', { class: 'row' }, actionButton(ctx, { label: tx(ctx, 'continue'), id: 'lesson-back', kind: 'primary', onClick: () => ctx.actions.openCourseItem(current.kind, current.id) })) : null,
+    lesson.status === 'done' && isPartEndItem(ctx, 'lesson', lesson.id) ? renderPartEnd(ctx) : null,
   );
 }
 

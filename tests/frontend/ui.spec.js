@@ -746,6 +746,14 @@ test('terminal header shows label, the line to paste, Copy and the new chat butt
   await expect(page.locator('#term-head .term-status')).toHaveText('Your AI has stopped (exit code 0).');
 });
 
+test('reconnect: closing the AI window on purpose shows no reconnect notice', async ({ page, request }) => {
+  await openApp(page, request, 'generate');
+  await expect(page.locator('#term-head .term-status')).toHaveText('Your AI is running.');
+  await page.locator('#cli-stop').click();
+  await expect(page.locator('#term-head .term-status')).toHaveText('Your AI has stopped (exit code 0).');
+  await page.waitForTimeout(5000);
+  await expect(page.locator('#notices')).not.toContainText('Trying to reconnect');
+});
 test('terminal renders UTF-8 split across chunks and ANSI color', async ({ page, request }) => {
   await openApp(page, request, 'generate');
   await expect(page.locator('.xterm')).toBeVisible();
