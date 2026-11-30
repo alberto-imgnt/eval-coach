@@ -1467,6 +1467,21 @@ function maybeAutoStart(ctx) {
   });
 }
 
+// The page can miss the "AI stopped" update when the stream drops, so the server is asked once before warning.
+// If it answers and no AI is running, the stream ended on purpose (a finished task) and there is nothing to reconnect.
+async function reportConnectionDrop() {
+  try {
+    const state = await apiGetState(null, app.part === DEFAULT_PART ? null : app.part);
+    if (!state.terminal || !state.terminal.running) {
+      refresh();
+      return;
+    }
+  } catch {
+    // The server did not answer: the drop is real.
+  }
+  if (app.connectionDrops >= 3) reportError(CONNECTION_NOTICE);
+}
+
 function startTerminal() {
   if (app.terminal || !app.state) return;
   app.terminal = createTerminal({
@@ -1483,7 +1498,7 @@ function startTerminal() {
     onConnection: (connected) => {
       if (!connected) app.connectionDrops = (app.connectionDrops || 0) + 1;
       else app.connectionDrops = 0;
-      if (app.connectionDrops === 3) reportError(CONNECTION_NOTICE);
+      if (app.connectionDrops === 3) reportConnectionDrop();
       if (connected) clearNotice(CONNECTION_NOTICE);
     },
     onError: reportError,

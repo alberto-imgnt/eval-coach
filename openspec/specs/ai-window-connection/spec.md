@@ -18,6 +18,11 @@ When the AI window ends because the app closed it on purpose (a finished step, a
 - **WHEN** the participant closes the AI window
 - **THEN** no reconnect message appears
 
+#### Scenario: Stream fails after the task finished
+- **GIVEN** the hands-on task is finished and no AI is running
+- **WHEN** the terminal stream fails repeatedly
+- **THEN** the page asks the server for the current state first, and shows no reconnect message when it answers that no AI is running
+
 ### Requirement: An unexpected drop still says so, and the message clears
 When the terminal connection drops without the app ending it, the interface SHALL show the reconnect message after repeated failures. The message SHALL go away when the connection is back.
 
