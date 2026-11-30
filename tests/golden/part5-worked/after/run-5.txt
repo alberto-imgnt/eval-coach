@@ -1,0 +1,13 @@
+**Northwind**
+- Two client meetings on the reporting feature; built it Monday and Tuesday
+- Ran the demo Wednesday and fixed the feedback issues on Friday
+- Blocker: half a day lost Thursday waiting on client test data access
+- Need: access before Monday so testing can continue
+
+**Contoso**
+- Reviewed an estimate Friday
+
+**Internal**
+- Onboarded a new teammate, went to the AI lunch and learn, wrote documentation while blocked
+
+Next week: finish testing the reporting feature.

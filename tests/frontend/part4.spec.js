@@ -217,7 +217,7 @@ const noGainWords = /measured gain/i;
 // ---- tests ---------------------------------------------------------------------------------------------
 
 test.describe('the Series row and locking', () => {
-  test('Part 4 is locked until Part 3 is done or skipped, and Part 5 is still coming soon', async ({ page, request }) => {
+  test('Part 4 is locked until Part 3 is done or skipped, and Part 5 follows it', async ({ page, request }) => {
     await openPart4(page, request, false);
     const row = page.locator('#series-part-4');
     await expect(row).toHaveClass(/k-course/);
@@ -225,16 +225,16 @@ test.describe('the Series row and locking', () => {
     await expect(row.locator('.series-action')).toHaveCount(0);
     await expect(row.locator('.series-count')).toHaveCount(0);
     await expect(row.locator('.lock-tip')).toHaveCount(1);
-    await expect(page.locator('#series-part-5')).toContainText('Coming soon');
-    await expect(page.locator('#series-part-5')).toHaveClass(/k-soon/);
-    await expect(page.locator('#series-open-part-5')).toHaveCount(0);
+    await expect(page.locator('#series-part-5')).toHaveClass(/k-course/);
+    await expect(page.locator('#series-part-5')).not.toContainText('Coming soon');
+    await expect(page.locator('#series-open-part-5')).toHaveAttribute('aria-disabled', 'true');
 
     for (const part of ['part-1', 'part-2', 'part-3']) await post(request, '/api/part/skip', { part, confirm: true });
     await page.reload();
     await expect(page.locator('#series-open-part-4')).not.toHaveAttribute('aria-disabled', 'true');
     await expect(row.locator('.series-state')).toHaveText('Not started');
     await expect(row.locator('.series-action')).toHaveText('Start');
-    await expect(page.locator('#series-part-5')).toContainText('Coming soon');
+    await expect(page.locator('#series-open-part-5')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.locator('#series-part-6')).toContainText('Live meeting');
 
     // The mission lesson is done: the row shows its state and count and keeps the open control.

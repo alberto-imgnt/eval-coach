@@ -447,6 +447,11 @@ function collectDecide(step, drafts) {
 export const ATTEMPT_STEP_PANELS = {
   'starting-point': { render: renderChoose },
   'known-good': { render: renderKnownGood },
+  'audit-start': { render: renderChoose },
+  'audit-hypothesis': { render: renderHypothesis },
+  'audit-edit': { render: renderEdit },
+  'audit-measure': { render: renderMeasure },
+  'audit-decide': { render: renderDecide, collect: collectDecide },
   ...Object.fromEntries(
     ROUNDS.flatMap((n) => [
       [`hypothesis-${n}`, { render: renderHypothesis }],

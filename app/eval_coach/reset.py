@@ -37,6 +37,10 @@ PROJECT_PART2_FILES = tuple(project.PART2_FILES.values())
 # In the project folder, Part 4's attempts under part-4\. All of it is the participant's own work: it stays after
 # "Reset lesson progress" and moves with "Reset app configuration".
 PROJECT_PART4_DIR = project.PART4_DIR
+# In the project folder, Part 5's cut, practice set and package under part-5\, and the direction map audit-map.md. All of
+# it is the participant's own work: it stays after "Reset lesson progress" and moves with "Reset app configuration".
+PROJECT_PART5_DIR = project.PART5_DIR
+PROJECT_AUDIT_MAP = project.AUDIT_MAP
 # In the project folder, moved only by "Reset app configuration".
 PROJECT_STARTING_FILES = ("prompt-v0.md", "test-cases.md")
 PROJECT_SKILLS_DIR = "skills"  # only the bundled skill files in it are moved
@@ -44,7 +48,7 @@ PROJECT_SKILLS_DIR = "skills"  # only the bundled skill files in it are moved
 PROJECT_KEPT_BY_PROGRESS = PROJECT_STARTING_FILES + (PROJECT_SKILLS_DIR,)
 
 # In the app's own folder, scratch folders the steps and lessons rebuild every time: moved by both resets.
-HOME_SCRATCH = ("blind", "fixtures-work", "key-work", "hook", "demo", "practice", "part1", "part4")
+HOME_SCRATCH = ("blind", "fixtures-work", "key-work", "hook", "demo", "practice", "part1", "part4", "part5")
 HOME_PENDING = "pending-lessons.json"  # course progress from before a project existed
 # In the app's own folder, setup state: moved only by "Reset app configuration".
 HOME_SETUP_FILES = ("preflight.json", "app.json", "model-cache.json")
@@ -82,6 +86,8 @@ def classify_project_path(rel, configuration=True):
             return "move" if configuration else "keep"
         return None
     if first == PROJECT_PART4_DIR and "/" in rel:
+        return "move" if configuration else "keep"
+    if (first == PROJECT_PART5_DIR and "/" in rel) or rel == PROJECT_AUDIT_MAP:
         return "move" if configuration else "keep"
     if rel.startswith(project.REPLACED_INPUTS + "/"):
         return "move" if configuration else "keep"
@@ -141,6 +147,10 @@ def build_plan(home, paths, configuration):
                     plan.append((root / PROJECT_PART2_DIR / name, f"project/{PROJECT_PART2_DIR}/{name}"))
             if (root / PROJECT_PART4_DIR).is_dir():
                 plan.append((root / PROJECT_PART4_DIR, f"project/{PROJECT_PART4_DIR}"))
+            if (root / PROJECT_PART5_DIR).is_dir():
+                plan.append((root / PROJECT_PART5_DIR, f"project/{PROJECT_PART5_DIR}"))
+            if (root / PROJECT_AUDIT_MAP).is_file():
+                plan.append((root / PROJECT_AUDIT_MAP, "project/" + PROJECT_AUDIT_MAP))
             for name in PROJECT_STARTING_FILES:
                 if (root / name).is_file():
                     plan.append((root / name, "project/" + name))

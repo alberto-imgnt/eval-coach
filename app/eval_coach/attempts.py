@@ -188,6 +188,9 @@ def _list_ids(ids):
 class Attempts:
     """The attempts of one project. Every call that changes anything takes the lock and saves the manifest."""
 
+    PART = store.PART_4
+    ROUNDS_NEEDED = ROUNDS_NEEDED
+
     def __init__(self, paths, progress, save, track="script", runtime=None, iteration_zero=None, model=None,
                  lock=None, words=None):
         self.paths = paths
@@ -244,6 +247,9 @@ class Attempts:
 
     def _log_name(self):
         return "part-4/practice/iteration-log.md" if self._practice() else "iteration-log.md"
+
+    def _log_path(self):
+        return self._base().iteration_log
 
     def _zero_summary(self):
         """Iteration 0's saved summary: Part 3's baseline result, or the Practice baseline's own."""
@@ -312,11 +318,12 @@ class Attempts:
 
     def _block(self, create=False):
         parts = self.progress["parts"]
-        if PART_ID not in parts:
+        part_id = self.PART.id
+        if part_id not in parts:
             if not create:
-                return store.new_part_progress(store.PART_4)
-            parts[PART_ID] = store.new_part_progress(store.PART_4)
-        return parts[PART_ID]
+                return store.new_part_progress(self.PART)
+            parts[part_id] = store.new_part_progress(self.PART)
+        return parts[part_id]
 
     def manifest(self):
         """The attempts in chronological order. Reading never creates the saved block."""
@@ -706,6 +713,10 @@ class Attempts:
         rec = self._find(n)
         return rec["results"] if rec else None
 
+    def _coverage_extra(self, rec):
+        """More plain-words differences from the starting version that make an attempt not count as a gain."""
+        return []
+
     def coverage(self, rec):
         """How the rules this attempt reports differ from Part 3's Iteration 0: {changed, added, removed, lost, text}.
 
@@ -722,6 +733,7 @@ class Attempts:
         for key, ids in (("added", added), ("removed", removed), ("lost", lost)):
             if ids:
                 details.append(words[key].format(ids=_list_ids(ids)))
+        details += self._coverage_extra(rec)
         changed = bool(details)
         return {"changed": changed, "added": added, "removed": removed, "lost": lost,
                 "text": words["changed"].format(details="; ".join(details)) if changed else None}
@@ -856,7 +868,7 @@ class Attempts:
 
     def _log_entries(self):
         """(entries, problem): the log's entries in order, or why there are none."""
-        problems, log, name = self.words["gate"]["problems"], self._base().iteration_log, self._log_name()
+        problems, log, name = self.words["gate"]["problems"], self._log_path(), self._log_name()
         if not log.is_file():
             return None, problems["no_log"].format(log=name)
         try:
@@ -967,12 +979,12 @@ class Attempts:
                     counted.append(rec)
             words = self.words["completion"]
             count = len(counted)
-            if count >= ROUNDS_NEEDED:
+            if count >= self.ROUNDS_NEEDED:
                 text = words["done"].format(count=count)
             else:
-                text = words["need_one" if count == ROUNDS_NEEDED - 1 else "need_two"].format(count=count)
+                text = words["need_one" if count == self.ROUNDS_NEEDED - 1 else "need_two"].format(count=count)
             latest = self._five_answers(counted[-1]) if counted else None
-            return {"ok": count >= ROUNDS_NEEDED and not self.rerun_needed(), "rounds": count,
-                    "needed": ROUNDS_NEEDED, "text": text, "five_answers": latest,
+            return {"ok": count >= self.ROUNDS_NEEDED and not self.rerun_needed(), "rounds": count,
+                    "needed": self.ROUNDS_NEEDED, "text": text, "five_answers": latest,
                     "next_step": latest["next_step"] if latest else None,
                     "evidence": [e["text"] for e in (self.evidence(rec) for rec in counted) if e]}

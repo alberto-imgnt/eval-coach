@@ -1107,7 +1107,7 @@ class WithTheEngine(ch.CourseBase):
         self.assertEqual(self.engine.progress["parts"], {})
 
     def test_part_4_is_registered_after_the_other_parts(self):
-        self.assertEqual([p.id for p in store.PARTS], ["part-3", "part-1", "part-2", "part-4"])
+        self.assertEqual([p.id for p in store.PARTS], ["part-3", "part-1", "part-2", "part-4", "part-5"])
 
 
 class Wording(unittest.TestCase):

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "change": "part-5-course",
+  "tree": "a03bac444cadc3761cba4ebd402f003895058cdf",
+  "excludes": [
+    "openspec"
+  ],
+  "head": "9f24cbf1008e8eb1e3d18096d44566a581246242",
+  "checks": [
+    {
+      "name": "backend",
+      "command": "python -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2364,
+      "finished": "2026-11-27T23:02:17Z"
+    },
+    {
+      "name": "backend-embedded",
+      "command": "spikes\\phase0-preflight\\runtime\\python-embed-3.13.17-nopth\\python.exe -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2364,
+      "finished": "2026-11-27T23:12:41Z"
+    },
+    {
+      "name": "interface",
+      "command": "node tests/frontend/.tmp/node_modules/@playwright/test/cli.js test --config tests/frontend/playwright.config.js",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-11-27T23:23:32Z"
+    },
+    {
+      "name": "build",
+      "command": "python tools\\build_pyz.py --smoke",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-11-27T23:23:42Z"
+    },
+    {
+      "name": "e2e",
+      "command": "node e2e-work\\harness\\run-all.js --fresh --both",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-11-27T23:42:44Z"
+    }
+  ]
+}

@@ -26,7 +26,7 @@ const CLI_COMMAND = STANDIN ? `${PYTHON} ${path.join(WORK, 'harness', 'fake_cli.
 const MODEL = STANDIN ? "the AI's own default model" : 'sonnet';
 const CLI_TIMEOUT_MS = 240000;
 // stand-in: 27 before Part 4 on the Script pass (the promptfoo pass adds 2, for its extra step and its optional live step) + 18 for Part 4 (the `part4` stage's two rounds and the `part4-practice` stage's one round, each five answers and one log window) = 45 on the Script pass and 47 on the promptfoo pass. real: 13 used + fixtures, readback, fix + 1 retry (user-approved option A); Part 1 needs two more real sessions only after the user approves them
-const MAX_SESSIONS = STANDIN ? 47 : 17;
+const MAX_SESSIONS = STANDIN ? 59 : 17;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+/g;
 // Demo access for the stand-in runs: Part 3 is reached directly, so the app starts with a throwaway hash (made here,
 // for a throwaway password) and the harness turns demo access on. The real password and hash are never used here.

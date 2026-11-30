@@ -11,7 +11,7 @@ import helpers  # noqa: F401
 
 from eval_coach import lessons as L
 from eval_coach import resources
-from eval_coach.state import COURSE, LESSON_IDS, PART_1, PART_2, PART_4, all_lesson_ids
+from eval_coach.state import COURSE, LESSON_IDS, PART_1, PART_2, PART_4, PART_5, all_lesson_ids
 
 CONTENT = helpers.ROOT / "app" / "eval_coach" / "content"
 
@@ -113,7 +113,7 @@ class BundledCourse(unittest.TestCase):
         course = L.load_bundled()
         self.assertEqual(course.mission, MISSION)
         self.assertEqual(list(course.by_id), list(LESSON_IDS) + list(PART_1.lesson_ids) + list(PART_2.lesson_ids)
-                         + list(PART_4.lesson_ids))
+                         + list(PART_4.lesson_ids) + list(PART_5.lesson_ids))
 
     def test_course_order_is_the_documented_one(self):
         self.assertEqual(
@@ -1239,7 +1239,7 @@ class FromTheZipapp(unittest.TestCase):
         data = json.loads(out.stdout)
         self.assertTrue(data["archive"])
         self.assertEqual(data["lessons"], list(LESSON_IDS) + list(PART_1.lesson_ids) + list(PART_2.lesson_ids)
-                         + list(PART_4.lesson_ids))
+                         + list(PART_4.lesson_ids) + list(PART_5.lesson_ids))
         self.assertGreater(data["kit"], 100)
         self.assertEqual(len(data["refused"]), 3)
         self.assertTrue(data["ui"])

@@ -18,6 +18,7 @@ const P1_CONTENT = JSON.parse(fs.readFileSync(path.join(APP, 'content', 'part-1-
 const P1_STEPS = JSON.parse(fs.readFileSync(path.join(APP, 'content', 'part-1-steps.json'), 'utf8')).steps;
 const P2_CONTENT = JSON.parse(fs.readFileSync(path.join(APP, 'content', 'part-2-lessons.json'), 'utf8'));
 const P4_CONTENT = JSON.parse(fs.readFileSync(path.join(APP, 'content', 'part-4-lessons.json'), 'utf8'));
+const P5_CONTENT = JSON.parse(fs.readFileSync(path.join(APP, 'content', 'part-5-lessons.json'), 'utf8'));
 const EVENTS = path.join(L.WORK, 'fake-cli-events.jsonl');
 const MODE_FILE = path.join(L.WORK, 'fake-cli-mode.txt');
 const PROGRESS = path.join(PROJECT, '.learning', 'progress.json');
@@ -28,7 +29,7 @@ const HOOK_LINE = 'Read update.txt and requirements.md. Score the update from 1 
 const DAY = 86400;
 const FORBIDDEN_KEYS = ['correct', 'expected', 'bucket', 'feedback_right', 'feedback_wrong'];
 
-const lessonDef = (id) => CONTENT.lessons.find((l) => l.id === id) || P1_CONTENT.lessons.find((l) => l.id === id) || P2_CONTENT.lessons.find((l) => l.id === id) || P4_CONTENT.lessons.find((l) => l.id === id);
+const lessonDef = (id) => CONTENT.lessons.find((l) => l.id === id) || P1_CONTENT.lessons.find((l) => l.id === id) || P2_CONTENT.lessons.find((l) => l.id === id) || P4_CONTENT.lessons.find((l) => l.id === id) || P5_CONTENT.lessons.find((l) => l.id === id);
 const sleep = L.sleep;
 const exists = (p) => fs.existsSync(p);
 const readText = (p) => fs.readFileSync(p, 'utf8');
@@ -1778,7 +1779,16 @@ const part4 = require('./part4-stages')({
   setTarget: (t) => { target = t; },
 });
 
+// Part 5 reuses Part 4's helpers: it needs the same context and a few of the stage helpers above.
+const part5 = require('./part5-stages')({
+  state, PROJECT, HOME, APP, KIT, PROGRESS, LOG_FILE, check, must, endStage, requireStandIn,
+  get, post, getState, courseMap, lessonDef, expectStepActive, expectStepLocked, spawnApp, sha256, readText, readJson, exists, hasText, sleep,
+  enterStage, viewLesson, completeLesson, LOCK_MESSAGE, cliStopped, countsOf, lessonOf, actView, answer, correctAnswer, wrongAnswer,
+  setActivePart: (id) => { activePart = id; },
+  setTarget: (t) => { target = t; },
+}, part4.helpers);
+
 module.exports = {
   mission: stageMission, hook: stageHook, 'several-runs': stageSeveralRuns, rules: stageRules, trust: stageTrust, surprise: stageSurprise,
-  'baseline-why': stageBaselineWhy, baseline: stageBaseline, 'fixtures-config': stageFixturesConfig, live: stageLive, part1: stagePart1, part2: stagePart2, ...part4, migrate: stageMigrate, model: stageModel,
+  'baseline-why': stageBaselineWhy, baseline: stageBaseline, 'fixtures-config': stageFixturesConfig, live: stageLive, part1: stagePart1, part2: stagePart2, ...part4, ...part5, migrate: stageMigrate, model: stageModel,
 };

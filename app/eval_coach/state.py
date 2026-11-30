@@ -217,6 +217,49 @@ PART_4 = Part("part-4", 4, "p4-mission", COURSE_4, "content/part-4-lessons.json"
 
 # Part 3 stays first: its steps file also holds the messages every Part shares.
 PARTS = (PART_3, PART_1, PART_2, PART_4)
+
+# Part 5: the load-bearing audit and the package. Its step ids carry an `audit-` prefix (ids are unique across Parts)
+# and its lesson ids a `p5-` prefix. The cut is one round, the same four phases as Part 4's rounds. Its saved block
+# holds the cut's manifest (see audit_round.py), the map and package hashes and the rerun's counts: never a text.
+ROUND_PHASES_5 = tuple(f"audit-{phase}" for phase in ROUND_PHASES)
+COURSE_5 = (
+    ("lesson", "p5-mission"),
+    ("step", "audit-start"),
+    ("lesson", "p5-load-bearing"), ("lesson", "p5-map-it"),
+    ("step", "audit-map"),
+    ("lesson", "p5-cut-and-measure"), ("lesson", "p5-worked-example"),
+    *(("step", s) for s in ROUND_PHASES_5),
+    ("lesson", "p5-handoff"),
+    ("step", "audit-package"), ("step", "audit-handoff"),
+)
+
+
+def new_part_5_steps():
+    """The saved record of each Part 5 step. The cut's own record is in the manifest, not here."""
+    return {
+        "audit-start": {"last_check": None},
+        "audit-map": {"last_check": None},
+        "audit-hypothesis": {"last_check": None},
+        "audit-edit": {"last_check": None},
+        "audit-measure": {"model": "", "models": [], "auto_started": False, "last_check": None},
+        "audit-decide": {"auto_started": False, "reflection": "", "last_check": None},
+        "audit-package": {"last_check": None},
+        "audit-handoff": {"last_check": None},
+    }
+
+
+def new_part_5_extra():
+    """The cut manifest, the starting point (None until chosen; "own" or "practice"), the version it started from
+    (`origin`: the Part 4 kept attempt and the last log entry it had), the map and package hashes, the hashes of the
+    files the app wrote into the package, the relocated rerun's counts, and where the cut runs (`cut_on`: "own", or
+    "practice" when the participant's own prompt is already lean, with its own small manifest in `practice_cut`)."""
+    return {"attempts": [], "rerun": None, "iteration_0": None, "start": None, "origin": None, "map_hash": None,
+            "package_hash": None, "package_files": {}, "handoff": None, "cut_on": None, "practice_cut": None}
+
+
+PART_5 = Part("part-5", 5, "p5-mission", COURSE_5, "content/part-5-lessons.json", "content/part-5-steps.json",
+              progress_key="part-5", new_steps=new_part_5_steps, new_extra=new_part_5_extra)
+PARTS = PARTS + (PART_5,)
 # Parts whose engine is built and whose saved progress is read, but whose course content has not shipped. They are
 # not in PARTS, so no lessons or step text is loaded for them and the Series map is unchanged.
 DARK_PARTS = ()

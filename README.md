@@ -15,7 +15,7 @@ The series has six parts:
 5. Load-bearing audit and packaging
 6. The participant's own task
 
-The app opens on a Series map of all six Parts. Parts 1, 2 and 3 are built; Parts 4 and 5 show "Coming soon" and Part 6 is a live meeting.
+The app opens on a Series map of all six Parts. Parts 1 to 5 are built and Part 6 is a live meeting.
 
 - **Part 1:** the participant writes a prompt in their own words, scores the answer, learns what prompts usually leave out, rewrites the prompt with a framework (RTCC or RISE) and rewrites one real prompt of their own.
 - **Part 2:** the participant turns requirements into criteria with pass/fail thresholds and builds a markdown test case file. Nothing is run.

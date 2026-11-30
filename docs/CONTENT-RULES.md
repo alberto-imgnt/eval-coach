@@ -1,6 +1,6 @@
 # Content rules: teaching, activities and wording for every Part
 
-Read `docs/SPEC.md` first; its non-negotiable rules apply. These rules apply to **every Part's course** (Part 1 `part-1-course`, Part 2 `part-2-course`, Part 3 [RUNNING-EVALS-COURSE.md](RUNNING-EVALS-COURSE.md), Part 4 `part-4-course`, and Part 5 when it is built). They were first written for Part 3 and moved here when the app became a series of six Parts. The API and storage contract is in `docs/SPEC.md` ("Course and lessons", "Parts", "Part 1", "Part 2"). The OpenSpec specs `mission-lesson-shape`, `method-over-mechanics`, `course-structure`, `participant-vocabulary` and `part-terminology` win over this file for their areas.
+Read `docs/SPEC.md` first; its non-negotiable rules apply. These rules apply to **every Part's course** (Part 1 `part-1-course`, Part 2 `part-2-course`, Part 3 [RUNNING-EVALS-COURSE.md](RUNNING-EVALS-COURSE.md), Part 4 `part-4-course`, and Part 5 (`part-5-course`)). They were first written for Part 3 and moved here when the app became a series of six Parts. The API and storage contract is in `docs/SPEC.md` ("Course and lessons", "Parts", "Part 1", "Part 2"). The OpenSpec specs `mission-lesson-shape`, `method-over-mechanics`, `course-structure`, `participant-vocabulary` and `part-terminology` win over this file for their areas.
 
 Where each Part's own course is described:
 
@@ -10,10 +10,10 @@ Where each Part's own course is described:
 | 2. Defining evaluation criteria | `docs/SPEC.md` "Part 2" | `p2-mission` | `part-2-course`, `part-2-exercise-steps` |
 | 3. Running evals and baseline | [RUNNING-EVALS-COURSE.md](RUNNING-EVALS-COURSE.md) | `mission` | `course-structure` |
 | 4. Iterating with evaluation-driven development | `docs/SPEC.md` "Part 4 course" | `p4-mission` | `part-4-course`, `part-4-exercise-steps`, `part-4-practice-baseline` |
-| 5 | not built (Series map shows "Coming soon") | | |
+| 5. Load-bearing audit and packaging | `docs/SPEC.md` "Part 5 course" | `p5-mission` | `part-5-course`, `part-5-audit`, `part-5-package` |
 | 6 | live meeting (Series map row only) | | |
 
-Part-specific rules that sit on top of these: Part 1 keeps "discovery before theory" until `p1-frameworks` (no framework is named before it); Part 2 holds the Northwind reference criteria back until the `reference` step. Part 3's rules are in its own file.
+Part-specific rules that sit on top of these: Part 1 keeps "discovery before theory" until `p1-frameworks` (no framework is named before it); Part 2 holds the Northwind reference criteria back until the `reference` step. Part 3's rules are in its own file. Part 5 names the Stage 3 rubric only in a short optional note in its last lesson (`p5-handoff`), says the 90% is the rubric's number and mapping is this course's method, and builds on the earlier Parts' words: `p5-load-bearing` on Part 2's rules and Part 3's NOT CHECKED, `p5-map-it` on Part 2's criteria, `p5-cut-and-measure` on Part 4's one change at a time, and `p5-handoff` on Part 4's log and kept version. The only new words are "direction" and "load-bearing".
 
 ## Teaching rules
 - Mission first. Every lesson ties to its Part's mission and gives one tangible win, and can be finished in one sitting.
@@ -135,9 +135,9 @@ Checked on 2026-11-24 against the certification program's "What We Examine" page
 | Artifact | What the program asks (paraphrased) | Exercise (Part, step) | Evidence it produces | Status |
 |---|---|---|---|---|
 | Prompt | A markdown file with the practitioner's prompt, using structured prompting (RTCC or similar) | Part 1 `rewrite`, `own` | `part-1\prompt-framework.md` and `part-1\own-after.md`; carried into Part 3's `prompt-v0.md` by `inputs` | Examiner requirement |
-| Prompt | Deliberate instruction design | Part 1 `rewrite`; Part 5 audit | The labelled prompt; the audit map (Part 5, not built) | Examiner requirement |
-| Prompt | At least 90% of instructions are load-bearing, each serving at least one criterion | Part 5 audit | The audit map with the exact fraction (Part 5, not built) | Examiner requirement |
-| Prompt | No dead weight or filler | Part 5 cut | The cut prompt and its log entry (Part 5, not built) | Examiner requirement |
+| Prompt | Deliberate instruction design | Part 1 `rewrite`; Part 5 audit | The labelled prompt; the audit map (Part 5 `audit-map`) | Examiner requirement |
+| Prompt | At least 90% of instructions are load-bearing, each serving at least one criterion | Part 5 audit | The audit map with the exact fraction (Part 5 `audit-map`) | Examiner requirement |
+| Prompt | No dead weight or filler | Part 5 cut | The cut prompt and its log entry (Part 5 `audit-decide`) | Examiner requirement |
 | Evaluations | Scripts, promptfoo YAML or documented test cases | Part 2 `test-file`; Part 3 `build` | `part-2\test-cases.md`; `check.py` or `promptfooconfig.yaml` | Examiner requirement (the Script and promptfoo tracks are the course's two options) |
 | Evaluations | At least 3 distinct criteria, not variations of one check | Part 2 `draft`, `test-file` | The worksheet and a test cases file that passes the blocking checks | Examiner requirement |
 | Evaluations | Substantive quality checks, not window dressing | Part 2 `thresholds`; Part 3 `fixtures`, `predict`, `run`, `fix` | Thresholds, two fixtures, locked predictions and the run compared with them | Examiner requirement |
@@ -147,8 +147,8 @@ Checked on 2026-11-24 against the certification program's "What We Examine" page
 | Log | At least 2 documented iterations | Part 4 | Iteration entries in `iteration-log.md` | The program says 2 or more iterations. Two rounds after Iteration 0 is a course convention that meets it either way |
 | Log | Each iteration has baseline scores, hypothesis, change, measured results and reasoning | Part 3 `baseline`; Part 4 | `iteration-log.md`, read by the log parser | Examiner requirement |
 | Log | Evidence of the red, green, refactor cycle | Part 4 | Log entries that show a failing check, a fix and a cleanup (Part 4 `decide`) | Examiner requirement |
-| Log | Chronological progression with cause and effect | Part 4; Part 5 audit entry | Entries in order, each with its reasoning (Part 4 `decide`; Part 5, not built) | Examiner requirement |
-| Package | A ZIP with the three artifacts; a README is optional | Part 5 package | The package built from the kept attempt (Part 5, not built) | Examiner requirement |
+| Log | Chronological progression with cause and effect | Part 4; Part 5 audit entry | Entries in order, each with its reasoning (Part 4 `decide`; Part 5 `audit-decide`) | Examiner requirement |
+| Package | A ZIP with the three artifacts; a README is optional | Part 5 package | The package built from the kept version (Part 5 `audit-package`) | Examiner requirement |
 | (none) | Five saved answers per version, the Script track's `check.py`, Iteration 0 numbering, the 95% five-answer coaching target, the attempt manifest | Parts 3 to 5 | `runs\`, `check.py`, `iteration-log.md`, `progress.json` `parts.part-4` | Course convention |
 
 ## Pilot plan

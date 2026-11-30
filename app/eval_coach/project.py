@@ -45,6 +45,15 @@ PRACTICE_TEST_CASES = NORTHWIND_TEST_CASES
 PRACTICE_RUNS = tuple(f"kit/northwind/sample-run-{n}.txt" for n in range(1, 6))
 PRACTICE_CHECKERS = {"script": PRACTICE_KIT + "check.py", "promptfoo": PRACTICE_KIT + "promptfooconfig.yaml"}
 PRACTICE_LOG = PRACTICE_KIT + "iteration-log.md"
+# Part 5 keeps its cut attempts, its practice set and its package under part-5/ in the project. The direction map the
+# participant fills in sits in the project folder itself.
+PART5_DIR = "part-5"
+PACKAGE_DIR = "package"
+AUDIT_MAP = "audit-map.md"
+PART5_PRACTICE_KIT = "kit/part5/practice/"
+PART5_PRACTICE_PROMPT = PART5_PRACTICE_KIT + "prompt-v0.md"
+PART5_PRACTICE_RUNS = tuple(f"{PART5_PRACTICE_KIT}sample-run-{n}.txt" for n in range(1, 6))
+PART5_PRACTICE_LOG = PART5_PRACTICE_KIT + "iteration-log.md"
 
 _CATCH_UP = re.compile(rb"(?im)^[ \t]*<!--\s*catch-up copy.*?-->[ \t]*\r?\n(?:[ \t]*\r?\n)?")
 
@@ -104,6 +113,13 @@ class Paths:
         self.part2 = self.project / PART2_DIR
         self.part4 = self.project / PART4_DIR
         self.part4_practice = PracticePaths(self.project)
+        self.part5 = self.project / PART5_DIR
+        self.part5_practice = PracticePaths(self.project, PART5_DIR)
+        self.part5_root = self.home / "part5"
+        self.part5_blind = self.part5_root / "blind"
+        self.part5_blind_prompt = self.part5_blind / "prompt.md"
+        self.part5_blind_output = self.part5_blind / "output.txt"
+        self.audit_map = self.project / AUDIT_MAP
         self.part4_root = self.home / "part4"
         self.part4_blind = self.part4_root / "blind"
         self.part4_blind_prompt = self.part4_blind / "prompt.md"
@@ -112,6 +128,14 @@ class Paths:
     def attempt(self, n, practice=False):
         """Where attempt n keeps its files: under part-4/attempts/, or under part-4/practice/attempts/ for Practice."""
         return AttemptPaths(self.project, n, self.part4_practice.project if practice else None)
+
+    def part5_attempt(self, n, practice=False):
+        """Where cut n keeps its files: under part-5/attempts/, or under part-5/practice/attempts/ for Practice."""
+        return AttemptPaths(self.project, n, self.part5_practice.project if practice else self.part5)
+
+    def part5_package(self, practice=False):
+        """The folder the package is built in: under part-5/, or under part-5/practice/ for Practice."""
+        return (self.part5_practice.project if practice else self.part5) / PACKAGE_DIR
 
     def part2_file(self, which):
         return self.part2 / PART2_FILES[which]
@@ -175,8 +199,8 @@ class PracticePaths:
     """Where the Practice baseline keeps Iteration 0, with the accessors `Paths` has for Part 3's own files, so an
     attempt reads either one the same way. Nothing here ever points at the participant's own Part 3 files."""
 
-    def __init__(self, project):
-        self.project = Path(project) / PART4_DIR / PRACTICE_DIR
+    def __init__(self, project, part_dir=PART4_DIR):
+        self.project = Path(project) / part_dir / PRACTICE_DIR
         self.prompt = self.project / "prompt-v0.md"
         self.test_cases = self.project / "test-cases.md"
         self.check_py = self.project / "check.py"
@@ -184,6 +208,7 @@ class PracticePaths:
         self.runs = self.project / "runs"
         self.iteration_log = self.project / "iteration-log.md"
         self.results = self.project / "results.json"
+        self.audit_map = self.project / AUDIT_MAP
 
     def run_file(self, n):
         return self.runs / f"run-{n}.txt"
@@ -345,6 +370,30 @@ def write_practice_baseline(paths, track="script"):
         _write_new(practice.run_file(n), resources.read_bytes(source))
     _write_new(practice.checker(track), resources.read_bytes(PRACTICE_CHECKERS[track]))
     _write_new(practice.iteration_log, resources.read_bytes(PRACTICE_LOG))
+
+
+def write_part5_practice(paths, track="script"):
+    """Copy the bundled Part 5 Practice set into `part-5/practice/`, create-only: an existing file is never replaced.
+
+    The rules and the checker are Part 4's Practice ones (the same rules C1 to C6); the prompt has one redundant
+    direction and one requirement no rule checks. The participant's own files are neither read nor written. Only the
+    checker for `track` is copied.
+    """
+    from . import audit
+    practice = paths.part5_practice
+    _write_new(practice.prompt, resources.read_bytes(PART5_PRACTICE_PROMPT))
+    _write_new(practice.test_cases, strip_catch_up_comment(resources.read_bytes(PRACTICE_TEST_CASES)))
+    for n, source in enumerate(PART5_PRACTICE_RUNS, start=1):
+        _write_new(practice.run_file(n), resources.read_bytes(source))
+    _write_new(practice.checker(track), resources.read_bytes(PRACTICE_CHECKERS[track]))
+    _write_new(practice.iteration_log, resources.read_bytes(PART5_PRACTICE_LOG))
+    _write_new(practice.audit_map, audit.starter_text().encode("utf-8"))
+
+
+def prepare_part5_blind(paths, prompt):
+    """Clear the Part 5 blind folder and leave only the cut's prompt.md in it."""
+    clear_dir(paths.part5_blind)
+    store.write_bytes_atomic(paths.part5_blind_prompt, prompt)
 
 
 def prepare_part4_blind(paths, prompt):

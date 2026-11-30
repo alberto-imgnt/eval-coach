@@ -249,13 +249,22 @@ class _Round:
     """What the four steps of a round share: the attempt, its view and the starting version's rules."""
 
     optional = False
+    BASE_DIR = "part-4"
 
     def _n(self, step):
         return _round(step)
 
+    def _at(self, engine, step=None):
+        """The attempts this step works on. Part 5's cut steps work on the audit round instead."""
+        return _attempts(engine, step)
+
+    def _prepare_blind(self, engine, prompt):
+        project.prepare_part4_blind(engine.paths, prompt)
+        return engine.paths.part4_blind, engine.paths.part4_blind_output
+
     def _open(self, engine, step):
         _require_open(engine, step)
-        return self._n(step), _attempts(engine, step)
+        return self._n(step), self._at(engine, step)
 
     def _ensure(self, at, n):
         """The attempt for round n, created from the kept version when the previous round was decided."""
@@ -274,13 +283,13 @@ class _Round:
 class Hypothesis(_Round):
     def report(self, engine, step):
         n = self._n(step)
-        view = self._attempt(_attempts(engine), n)
+        view = self._attempt(self._at(engine), n)
         return _report(engine._text(step), [("saved", bool(view and view["hypothesis_saved"]), {})]).result()
 
     def detail(self, engine, step):
         n = self._n(step)
         text = engine._text(step)
-        at = _attempts(engine)
+        at = self._at(engine)
         view = self._attempt(at, n)
         start = view["parent"] if view else at.kept()
         data = {
@@ -333,13 +342,13 @@ class Edit(_Round):
 
     def report(self, engine, step):
         n = self._n(step)
-        _, _, _, changed = self._facts(_attempts(engine), n)
+        _, _, _, changed = self._facts(self._at(engine), n)
         return _report(engine._text(step), [("changed", changed, {})]).result()
 
     def detail(self, engine, step):
         n = self._n(step)
         text = engine._text(step)
-        at = _attempts(engine)
+        at = self._at(engine)
         view, prompt, start, changed = self._facts(at, n)
         saved_runs = any(done for _, done, _ in at.run_texts(n)) if view else False
         data = {"attempt": view, "prompt": prompt, "start_prompt": start, "changed": changed,
@@ -386,7 +395,7 @@ class Measure(_Round):
 
     def report(self, engine, step):
         n = self._n(step)
-        at = _attempts(engine, step)
+        at = self._at(engine, step)
         view = self._attempt(at, n)
         saved = sum(1 for _, done, _ in at.run_texts(n) if done) if view else 0
         return _report(engine._text(step), [
@@ -409,7 +418,7 @@ class Measure(_Round):
     def detail(self, engine, step):
         n = self._n(step)
         text = engine._text(step)
-        at = _attempts(engine, step)
+        at = self._at(engine, step)
         view = self._attempt(at, n)
         runs = self._runs(at, n) if view else [{"n": k, "done": False, "words": 0} for k in range(1, RUNS + 1)]
         record = engine._step(step)
@@ -449,12 +458,12 @@ class Measure(_Round):
         ap = at._ap(n)
         engine._stop_cli()
         try:
-            project.prepare_part4_blind(engine.paths, ap.prompt.read_bytes())
+            folder, output = self._prepare_blind(engine, ap.prompt.read_bytes())
         except OSError as exc:
             raise part_steps._error("folder_busy", f"The working folder could not be prepared: {exc}") from exc
-        _start_ai(engine, step, dict(text, title=f"{text['title']}: run {run} of {RUNS}"), engine.paths.part4_blind,
+        _start_ai(engine, step, dict(text, title=f"{text['title']}: run {run} of {RUNS}"), folder,
                   engine._step(step))
-        engine._start_watcher(engine.paths.part4_blind_output, ap.run_file(run), None)
+        engine._start_watcher(output, ap.run_file(run), None)
 
     def start(self, engine, step):
         with engine._lock:
@@ -465,7 +474,7 @@ class Measure(_Round):
 
     def auto_start(self, engine, step):
         n = self._n(step)
-        at = _attempts(engine, step)
+        at = self._at(engine, step)
         _auto(engine, step, lambda: self._can_auto_start(engine, step, at, n),
               lambda: self._launch(engine, step, at, n))
 
@@ -489,9 +498,9 @@ class Measure(_Round):
 class Decide(_Round):
     def _line(self, engine, step, at, n, view):
         text = engine._text(step)
-        base = "part-4/practice" if at.source() == "practice" else "part-4"
+        base = f"{self.BASE_DIR}/practice" if at.source() == "practice" else self.BASE_DIR
         model = view["model"] or "<model>"
-        return text["line_template"].format(n=n, base=base, log=at._log_name(), model=model)
+        return text["line_template"].format(n=n, base=base, log=at._log_name(), model=model, entry=view["log_entry"])
 
     def _can_auto_start(self, engine, step, at, n):
         view = self._attempt(at, n)
@@ -502,7 +511,7 @@ class Decide(_Round):
     def detail(self, engine, step):
         n = self._n(step)
         text = engine._text(step)
-        at = _attempts(engine)
+        at = self._at(engine)
         view = self._attempt(at, n)
         decided = bool(view and view["decision"] != "pending")
         done = engine._status(step) == "done"
@@ -540,7 +549,7 @@ class Decide(_Round):
 
     def auto_start(self, engine, step):
         n = self._n(step)
-        at = _attempts(engine)
+        at = self._at(engine)
         _auto(engine, step, lambda: self._can_auto_start(engine, step, at, n),
               lambda: self._launch(engine, step, at, n))
 
@@ -569,7 +578,7 @@ class Decide(_Round):
         with engine._lock:
             engine._require_active(step)
             n = self._n(step)
-            at = _attempts(engine)
+            at = self._at(engine)
             text = engine._text(step)
             view = self._attempt(at, n)
             if view is None or view["decision"] == "pending":

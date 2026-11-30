@@ -1,0 +1,481 @@
+{
+  "version": 1,
+  "mission": "Understand which instructions in a prompt earn their place, and show someone else how to check your work from a folder alone.",
+  "step_checks": [
+    {
+      "id": "sc-p5-audit-start",
+      "step": "audit-start",
+      "prompt": "The audit starts from your kept version. Why not from your latest attempt?",
+      "options": [
+        {"id": "a", "text": "Only the kept version has evidence you chose", "correct": true, "feedback": "Right. You chose to keep it, and its score and log entry are the evidence the audit rests on."},
+        {"id": "b", "text": "The latest attempt is always the weaker prompt", "correct": false, "feedback": "A later attempt can be stronger. What matters is that you decided to keep one version."},
+        {"id": "c", "text": "The kept version never needs its files checked", "correct": false, "feedback": "The app checks that its files still match what was scored, and refuses when they do not."},
+        {"id": "d", "text": "The app picks the best score without asking", "correct": false, "feedback": "The app never picks for you. Each round ended with your own keep or undo."}
+      ]
+    },
+    {
+      "id": "sc-p5-audit-map",
+      "step": "audit-map",
+      "prompt": "A row in your direction map names a rule. What does that link show on its own?",
+      "options": [
+        {"id": "a", "text": "That the direction serves a rule, nothing else", "correct": true, "feedback": "Right. Two directions can serve one rule, so a link is a reason to look closer. The cut tests whether it is needed."},
+        {"id": "b", "text": "The direction would surely be missed if removed", "correct": false, "feedback": "A link only says which rule it serves. Whether it would be missed is what the cut measures."},
+        {"id": "c", "text": "The rule is checked well by the checker", "correct": false, "feedback": "The map says nothing about how good the checker is. Part 4 checked that."},
+        {"id": "d", "text": "The direction counts as filler for the share", "correct": false, "feedback": "A direction that serves a rule counts toward the load-bearing share, not against it."}
+      ]
+    },
+    {
+      "id": "sc-p5-audit-hypothesis",
+      "step": "audit-hypothesis",
+      "prompt": "Why is your prediction saved before any answer is scored?",
+      "options": [
+        {"id": "a", "text": "So the result cannot reshape what you expected", "correct": true, "feedback": "Right. A prediction written first cannot bend to fit the result."},
+        {"id": "b", "text": "So the cut can be skipped if bad", "correct": false, "feedback": "The cut still happens. The prediction says what you expect it to do."},
+        {"id": "c", "text": "So the checker can read it and adjust", "correct": false, "feedback": "The checker follows its rules and never reads your prediction."},
+        {"id": "d", "text": "So the log looks complete to someone else", "correct": false, "feedback": "How the log looks is not the reason. The reason is that the result cannot shape it."}
+      ]
+    },
+    {
+      "id": "sc-p5-audit-edit",
+      "step": "audit-edit",
+      "prompt": "The cut removes one direction. Why only one?",
+      "options": [
+        {"id": "a", "text": "Then a score change has one likely cause", "correct": true, "feedback": "Right. With one cut, any movement in a score points to that cut."},
+        {"id": "b", "text": "Then the checker reads fewer rules this time", "correct": false, "feedback": "The checker reads the same rules whatever you cut."},
+        {"id": "c", "text": "Then your prediction can be left out entirely", "correct": false, "feedback": "The prediction is still written first. One cut only makes the result easier to explain."},
+        {"id": "d", "text": "Then the five answers will arrive much faster", "correct": false, "feedback": "Speed is not the reason. One cut means a score change has one likely cause."}
+      ]
+    },
+    {
+      "id": "sc-p5-audit-measure",
+      "step": "audit-measure",
+      "prompt": "Why are the five answers for the cut written fresh?",
+      "options": [
+        {"id": "a", "text": "Old answers describe the prompt before the cut", "correct": true, "feedback": "Right. Only answers written from the cut prompt can show what the cut did."},
+        {"id": "b", "text": "Fresh answers always score higher than old ones", "correct": false, "feedback": "Fresh answers can score the same or lower. They are needed because they come from the cut prompt."},
+        {"id": "c", "text": "Old answers are kept private for the package", "correct": false, "feedback": "Old answers are not private. They simply describe the prompt before the cut."},
+        {"id": "d", "text": "Fresh answers let the checker use new rules", "correct": false, "feedback": "The rules stay the same, so the two scores can be compared fairly."}
+      ]
+    },
+    {
+      "id": "sc-p5-audit-decide",
+      "step": "audit-decide",
+      "prompt": "The cut left every rule at its old score. What is that result?",
+      "options": [
+        {"id": "a", "text": "A simpler prompt that has an unchanged score", "correct": true, "feedback": "Right. It is a valid result and not a gain. It shows the cut lost nothing your rules can see."},
+        {"id": "b", "text": "A measured gain on these rules for you", "correct": false, "feedback": "A gain needs a higher score on the same rules. An unchanged score is not a gain."},
+        {"id": "c", "text": "A failed cut that must be undone now", "correct": false, "feedback": "Nothing failed. An unchanged score is a valid result, and you decide whether to keep it."},
+        {"id": "d", "text": "A reason to change the checker a little", "correct": false, "feedback": "The checker is never changed to move a score. Read the answers and decide."}
+      ]
+    },
+    {
+      "id": "sc-p5-audit-package",
+      "step": "audit-package",
+      "prompt": "Why does the package hold only the version you kept?",
+      "options": [
+        {"id": "a", "text": "The score and the log describe that version", "correct": true, "feedback": "Right. Anyone checking the folder should find the files the score and the log are about."},
+        {"id": "b", "text": "Older versions are all deleted from your project", "correct": false, "feedback": "Nothing is deleted. The package is a copy, and your own files stay where they are."},
+        {"id": "c", "text": "The checker cannot read more than one prompt", "correct": false, "feedback": "The checker is not the reason. The package just has to match the evidence."},
+        {"id": "d", "text": "A smaller folder always scores a little higher", "correct": false, "feedback": "The size of the folder never changes a score."}
+      ]
+    },
+    {
+      "id": "sc-p5-audit-handoff",
+      "step": "audit-handoff",
+      "prompt": "The package runs from another folder and matches your log. What does that show?",
+      "options": [
+        {"id": "a", "text": "Someone else can check it without your help", "correct": true, "feedback": "Right. The check ran from a copy with no AI and no use of your project folder."},
+        {"id": "b", "text": "The prompt gives good answers on any AI", "correct": false, "feedback": "The rerun only repeats the check on the five saved answers. It does not test another AI."},
+        {"id": "c", "text": "The work is then accepted by the program", "correct": false, "feedback": "The app does not decide that. It only shows the folder can be checked on its own."},
+        {"id": "d", "text": "Every single direction in the prompt is needed", "correct": false, "feedback": "The rerun says nothing about directions. It shows the saved results can be reproduced."}
+      ]
+    }
+  ],
+  "placement": [],
+  "lessons": [
+    {
+      "id": "p5-mission",
+      "title": "Your mission",
+      "win": "You can say in one sentence what you will do in Part 5 and why a lean prompt and a folder someone else can run both matter.",
+      "minutes": 3,
+      "skippable": false,
+      "body": "**The goal.** Understand which instructions in a prompt earn their place, and show someone else how to check your work from a folder alone.\n\n**Why it matters to you.** A prompt grows. Each time something goes wrong, another instruction gets added, and the old ones stay. After a while nobody can say which line does what, and a line that does nothing still costs attention and can pull an answer in the wrong direction. A result is also only worth something if another person can check it. If they have to ask you where the files are, it is a claim and not yet evidence.\n\n**What you will do.** Start from the version you kept in Part 4. List every instruction in your prompt and the rule it serves. Pick one that may not earn its place, say what you expect to happen without it, remove it, collect five fresh answers, score them with the same rules and decide to keep or undo. Then build a folder and have the app run its check from another place on your computer. If Part 4 is missing or unusable, or your prompt is already lean, the Practice task gives you a ready-made one. It is for practice only and never something to submit.\n\n**What you leave with.** A leaner prompt you can defend, a log entry that shows what the cut did to the scores, and a folder someone else can check without asking where anything is. You do not need any technical background.",
+      "activities": [],
+      "retrieval": [],
+      "sources": [
+        {"label": "Load-bearing instructions, in plain words", "ref": "kit:part5/load-bearing.md"},
+        {"label": "The Practice task prompt for Part 5 (practice only)", "ref": "kit:part5/practice/prompt-v0.md"}
+      ],
+      "primary_source": {
+        "label": "Load-bearing instructions, in plain words",
+        "ref": "kit:part5/load-bearing.md",
+        "why": "It defines the two words this Part adds, direction and load-bearing, in one page."
+      },
+      "related": {
+        "lessons": ["p5-load-bearing"],
+        "glossary": ["Direction", "Load-bearing"]
+      }
+    },
+    {
+      "id": "p5-load-bearing",
+      "title": "What earns its place",
+      "win": "You can tell a direction from task input and name the two questions that decide whether it earns its place.",
+      "minutes": 5,
+      "skippable": false,
+      "body": "**In the method.** Ask clearly, and improve. Every instruction in a prompt should be there for a reason you can show.\n\n**The idea.** A **direction** is one instruction to the AI, such as \"Keep it under 150 words\". The rough notes you hand over are task input, and \"It is Friday afternoon\" is a background fact. Neither is a direction. A direction is **load-bearing** when taking it out would lose something a rule checks. Two questions decide it, and you ask them one at a time:\n\n1. **Which rule does this serve?** Name the rule, from Part 2.\n2. **What would be lost without it?** Say so in a sentence, then test it.\n\nA link to a rule is a reason to look closer, not proof. Two directions can serve the same rule, and the second may lose nothing.\n\n**Three kinds of direction.** A useful one serves a rule and its loss would show. A redundant one repeats another, so nothing is lost without it. The third is a real requirement that no rule checks. That is not filler. It is a gap in your rules, so you mark it and keep it visible, and you never invent a rule link for it.\n\n      **What Parts 1 to 4 gave you.** Your rules, NOT CHECKED, coverage, Iteration 0, the kept version and the log are all used again here. The only new words are direction and load-bearing.\n\n**How this course does it.** In the next steps you list your own directions in a file, and the app reads it. Other approaches work too.\n\nThe questions are for you, so answer them or move on.",
+      "activities": [
+        {
+          "id": "lb-two-questions",
+          "type": "choice",
+          "prompt": "A direction names a rule it serves. What does that tell you about whether it is needed?",
+          "options": [
+            {"id": "a", "text": "Only that it serves a rule", "correct": true, "feedback": "Right. Another direction may serve the same rule, so you still ask what would be lost without it."},
+            {"id": "b", "text": "That it can never be removed", "correct": false, "feedback": "A direction that repeats another can often be removed. The link alone does not settle it."},
+            {"id": "c", "text": "That the rule is checked well", "correct": false, "feedback": "The link says nothing about how well a rule is checked."},
+            {"id": "d", "text": "That it counts as task input", "correct": false, "feedback": "Task input is what you hand over. A direction is an instruction to the AI."}
+          ]
+        },
+        {
+          "id": "lb-kinds",
+          "type": "sort",
+          "prompt": "Each line is from a prompt that writes a meeting summary. Sort it into a direction that serves a rule, a repeated direction or a requirement no rule checks. The rules are: under 100 words, each action item has an owner, no list of who attended.",
+          "buckets": [
+            {"id": "serves", "label": "Serves a rule"},
+            {"id": "repeats", "label": "Repeats another direction"},
+            {"id": "gap", "label": "Real, but no rule checks it"}
+          ],
+          "items": [
+            {"id": "k1", "text": "Keep it under 100 words", "bucket": "serves", "feedback": "It serves the length rule directly. Remove it and a long summary would fail that rule."},
+            {"id": "k2", "text": "List each action item with its owner", "bucket": "serves", "feedback": "It serves the owner rule. Without it, action items may come back with no owner."},
+            {"id": "k3", "text": "Do not list who attended", "bucket": "serves", "feedback": "It serves the attendee rule. It is a short instruction, and a rule depends on it."},
+            {"id": "k4", "text": "Be concise and brief", "bucket": "repeats", "feedback": "It repeats the word limit in other words. The length rule is already served by the first line, so it adds nothing a rule can see."},
+            {"id": "k5", "text": "Say when the next meeting is", "bucket": "gap", "feedback": "It is a real requirement, but none of the three rules checks it. It is a gap in the rules, so it stays visible and is not cut as filler."}
+          ]
+        }
+      ],
+      "retrieval": [
+        {
+          "id": "r-p5-lb-1",
+          "prompt": "Which of these is a direction?",
+          "options": [
+            {"id": "a", "text": "An instruction the AI should follow", "correct": true, "feedback": "Right. A direction is one instruction to the AI inside the prompt."},
+            {"id": "b", "text": "The rough notes you give it", "correct": false, "feedback": "The notes are task input, not an instruction about how to write."},
+            {"id": "c", "text": "A fact about the writing day", "correct": false, "feedback": "A background fact is context. It does not tell the AI what to do."},
+            {"id": "d", "text": "A score from the last round", "correct": false, "feedback": "A score is a result. It is not part of the prompt."}
+          ]
+        },
+        {
+          "id": "r-p5-lb-2",
+          "prompt": "A real requirement has no rule that checks it. What is it?",
+          "options": [
+            {"id": "a", "text": "A gap in your rules, not filler", "correct": true, "feedback": "Right. Mark it and keep it visible. Cutting it would hide a real need."},
+            {"id": "b", "text": "Filler that your cut should simply remove", "correct": false, "feedback": "Filler is a direction you know adds nothing. A real requirement is different."},
+            {"id": "c", "text": "A direction that serves every single rule", "correct": false, "feedback": "It serves no rule, which is exactly the problem."},
+            {"id": "d", "text": "Task input that is not a direction", "correct": false, "feedback": "It is an instruction in the prompt, so it is a direction."}
+          ]
+        }
+      ],
+      "sources": [
+        {"label": "Load-bearing instructions, in plain words", "ref": "kit:part5/load-bearing.md"}
+      ],
+      "primary_source": {
+        "label": "Load-bearing instructions, in plain words",
+        "ref": "kit:part5/load-bearing.md",
+        "why": "It names the two questions and the three kinds of direction in one page."
+      },
+      "related": {
+        "lessons": ["p5-map-it"],
+        "glossary": ["Direction", "Load-bearing", "NOT CHECKED"]
+      }
+    },
+    {
+      "id": "p5-map-it",
+      "title": "Map every direction",
+      "win": "You can list the directions of a prompt, link each to a rule or give a reason, and read the exact share that serve a rule.",
+      "minutes": 6,
+      "skippable": false,
+      "body": "**In the method.** Turn it into rules, and keep a record. A map from each direction to a rule shows what your rules cover and what they do not.\n\n**The idea.** Write one row for each direction: the rule it serves, or \"no rule\" and the reason. A direction that serves two rules is still one row. A row for a real requirement that no rule checks is marked as a gap. It does not count as load-bearing, and it is never given a made-up link.\n\n**The share.** The load-bearing share is the number of directions that serve at least one rule, over the number of directions. It is exact and never rounded up: 9 of 10 meets 90%, and 8 of 9 does not. The 90% is the rubric's number, and mapping is this course's way of teaching it. It is a threshold, not permission to keep filler, and not a reason to hide a gap.\n\n**Two results.** The app reports \"audit complete\" and \"meets the criterion\" separately. You can finish the audit below 90%. Finishing means every direction is accounted for, your cut is logged and your package reruns from another folder.\n\n**How this course does it.** You fill in a file called audit-map.md in your project folder, and the app reads it. It never edits the file and never counts your directions for you. Other approaches work too.\n\nThe questions are for you, so answer them or move on.",
+      "activities": [
+        {
+          "id": "mi-share",
+          "type": "choice",
+          "prompt": "A prompt has 9 directions and 8 of them serve a rule. What does the app report?",
+          "options": [
+            {"id": "a", "text": "It does not meet the 90% mark", "correct": true, "feedback": "Right. 8 of 9 is 88%, and the app never rounds up."},
+            {"id": "b", "text": "It meets the 90% mark when rounded", "correct": false, "feedback": "The app never rounds up. 8 of 9 stays under the mark."},
+            {"id": "c", "text": "It meets the 90% mark by default", "correct": false, "feedback": "Nothing is met by default. The share is counted exactly."},
+            {"id": "d", "text": "It cannot be shown until you cut", "correct": false, "feedback": "The share is shown as soon as the map is complete. You do not have to cut first."}
+          ]
+        },
+        {
+          "id": "mi-two-results",
+          "type": "choice",
+          "prompt": "Every direction is accounted for, the cut is logged and the package reruns, but the share is 8 of 9. What is the result?",
+          "options": [
+            {"id": "a", "text": "Audit complete, criterion not met", "correct": true, "feedback": "Right. The two results are separate, and 90% is not needed to finish."},
+            {"id": "b", "text": "Audit not complete, criterion met", "correct": false, "feedback": "Everything needed to finish is done. The share only decides the other result."},
+            {"id": "c", "text": "Audit complete, the criterion met", "correct": false, "feedback": "8 of 9 is under 90%, so the criterion is not met."},
+            {"id": "d", "text": "Audit incomplete, criterion not met", "correct": false, "feedback": "The audit is complete, because completing it does not depend on the share."}
+          ]
+        }
+      ],
+      "retrieval": [
+        {
+          "id": "r-p5-mi-1",
+          "prompt": "Who counts the directions in your prompt?",
+          "options": [
+            {"id": "a", "text": "You do, in your direction map", "correct": true, "feedback": "Right. The app reads your map and does the arithmetic. It never counts the directions itself."},
+            {"id": "b", "text": "The app does, from your prompt", "correct": false, "feedback": "The app cannot tell one direction from another. You list them."},
+            {"id": "c", "text": "Your AI does, when it answers", "correct": false, "feedback": "The app never asks a model to decide this."},
+            {"id": "d", "text": "The checker does, while it scores", "correct": false, "feedback": "The checker scores answers. It does not read your directions."}
+          ]
+        },
+        {
+          "id": "r-p5-mi-2",
+          "prompt": "A row says a real requirement has no rule. How does it count toward the share?",
+          "options": [
+            {"id": "a", "text": "It is not counted as a load-bearing row", "correct": true, "feedback": "Right. It is flagged as a gap and stays visible, and the app never deletes it."},
+            {"id": "b", "text": "It counts only once a rule is invented", "correct": false, "feedback": "A rule link is never invented to raise the share."},
+            {"id": "c", "text": "It counts as one half of a row", "correct": false, "feedback": "A row either serves a rule or it does not. There are no halves."},
+            {"id": "d", "text": "It is dropped before the share is counted", "correct": false, "feedback": "It is counted as a direction, so a gap keeps the share down."}
+          ]
+        }
+      ],
+      "sources": [
+        {"label": "Load-bearing instructions, in plain words", "ref": "kit:part5/load-bearing.md"}
+      ],
+      "primary_source": {
+        "label": "Load-bearing instructions, in plain words",
+        "ref": "kit:part5/load-bearing.md",
+        "why": "It says where the 90% comes from and that it is a threshold, not permission to keep filler."
+      },
+      "related": {
+        "lessons": ["p5-load-bearing", "p5-cut-and-measure"],
+        "glossary": ["Direction", "Load-bearing", "Coverage change"]
+      }
+    },
+    {
+      "id": "p5-cut-and-measure",
+      "title": "Cut one, then measure",
+      "win": "You can predict what one cut will do, read the result for every rule and decide whether to keep or undo it.",
+      "minutes": 6,
+      "skippable": false,
+      "body": "**In the method.** Score the result and improve. A cut is a change like any other, so it is predicted, measured and logged.\n\n**The idea.** The second question, \"What would be lost without it?\", is answered by an experiment. Choose one direction that may not earn its place. Write down one effect you expect, before anything is scored. Remove the direction. Collect five fresh answers with the same input, the same model and the same rules. Score them, read every rule, and keep or undo the cut.\n\n**Three results to expect.** If every rule keeps its score, you have a simpler prompt with an unchanged score. That is a valid result and not a gain. If a rule falls, name it and investigate, or undo the cut. Never change the checker to bring the score back. If a score rises, read each rule before you trust the total, as in Part 4.\n\n**A green score is not proof.** It says nothing about what no rule checks. After the result, read one answer against what you first needed, and say what the score does not tell you.\n\n**How this course does it.** Your prediction is saved first and cannot change once an answer exists. The result is compared with your kept version, and your log gets a new entry with its decision. Other approaches work too.\n\nThe questions are for you, so answer them or move on.",
+      "activities": [
+        {
+          "id": "cm-order",
+          "type": "order",
+          "prompt": "Put the steps of one cut in the order they happen.",
+          "items": [
+            {"id": "o1", "text": "Write down what you expect to happen"},
+            {"id": "o2", "text": "Remove the one direction"},
+            {"id": "o3", "text": "Collect five fresh answers"},
+            {"id": "o4", "text": "Score every rule with the same checker"},
+            {"id": "o5", "text": "Keep or undo the cut and log it"}
+          ],
+          "feedback_right": "Right. The expectation comes first so the result cannot reshape it, and the decision comes last.",
+          "feedback_wrong": "Not quite. The expectation must be written before anything is scored, and the decision comes only after you have read every rule."
+        },
+        {
+          "id": "cm-drop",
+          "type": "choice",
+          "prompt": "After your cut, one rule scores lower. What do you do?",
+          "options": [
+            {"id": "a", "text": "Investigate that rule, or undo the cut", "correct": true, "feedback": "Right. A drop is evidence. You look into it, and you may undo the cut."},
+            {"id": "b", "text": "Loosen the rule until it passes again", "correct": false, "feedback": "Loosening a rule hides the problem and makes every later score less trustworthy."},
+            {"id": "c", "text": "Ignore it because the total has risen", "correct": false, "feedback": "A total can rise while one rule gets worse. Read each rule."},
+            {"id": "d", "text": "Quietly add the cut direction back again", "correct": false, "feedback": "Undoing is fine, but it is a recorded decision, not a silent edit."}
+          ]
+        }
+      ],
+      "retrieval": [
+        {
+          "id": "r-p5-cm-1",
+          "prompt": "Why do the five answers use the same input, model and rules as before?",
+          "options": [
+            {"id": "a", "text": "So a score change points to the cut", "correct": true, "feedback": "Right. If only the prompt changed, a different score points at the cut."},
+            {"id": "b", "text": "So that the answers can never vary again", "correct": false, "feedback": "Answers still vary from one try to the next. That is why one comparison only suggests."},
+            {"id": "c", "text": "So that the rules can be tightened later", "correct": false, "feedback": "Rules are not changed to move a score."},
+            {"id": "d", "text": "So that the prediction can be freely rewritten", "correct": false, "feedback": "The prediction cannot change once an answer exists."}
+          ]
+        },
+        {
+          "id": "r-p5-cm-2",
+          "prompt": "A cut leaves every rule's score the same. What can you say?",
+          "options": [
+            {"id": "a", "text": "The cut lost nothing your rules see", "correct": true, "feedback": "Right. It does not prove the direction was useless for qualities no rule checks."},
+            {"id": "b", "text": "The cut made the prompt measurably better", "correct": false, "feedback": "An equal score is no measured gain on these rules."},
+            {"id": "c", "text": "The cut proved the direction was filler", "correct": false, "feedback": "It shows the rules did not notice. Something no rule checks could still have changed."},
+            {"id": "d", "text": "The cut should be undone straight away", "correct": false, "feedback": "A simpler prompt at the same score can be worth keeping."}
+          ]
+        }
+      ],
+      "sources": [
+        {"label": "Load-bearing instructions, in plain words", "ref": "kit:part5/load-bearing.md"}
+      ],
+      "primary_source": {
+        "label": "Load-bearing instructions, in plain words",
+        "ref": "kit:part5/load-bearing.md",
+        "why": "It says what an unchanged score does and does not prove."
+      },
+      "related": {
+        "lessons": ["p5-map-it", "p5-worked-example"],
+        "glossary": ["Hypothesis", "Measured gain on these rules", "Kept version"]
+      }
+    },
+    {
+      "id": "p5-worked-example",
+      "title": "A worked example",
+      "win": "You can pick the direction to cut, predict what each rule will do, and compare your prediction with the measured result.",
+      "minutes": 8,
+      "skippable": false,
+      "body": "**In the method.** Improve. Choose what to cut and predict the result before you look at it.\n\n**The idea.** Predicting first shows how well you understand your prompt. This example uses the Practice task, for practice only and never something to submit. It has nine directions, one that repeats another and one real requirement that no rule checks.\n\n**A worked example, not a measurement.** The answers in this example are saved samples written for this lesson, and they have no recorded model. Only your own cut is measured, so your numbers may differ.\n\n**Where it starts.** The prompt is scored on five saved answers: 27 of 30 overall. C1 Length 4 of 5, C2 Grouped by client 5 of 5, C3 Blocker and ask 4 of 5, C4 Teams, not email 5 of 5, C5 Factual tone 4 of 5, C6 Uses the rough notes 5 of 5. NOT CHECKED: none.\n\n**Your turn.** First, sort the nine directions into keep, cut and gap. Then predict what the cut will do to each rule and to the share. When your predictions are right, the exact edit, the new scores and the new log entry appear.\n\n**How this course does it.** Your own cut works the same way, with your own prompt. Other approaches work too.\n\nThe questions are for you, so answer them or move on.",
+      "activities": [
+        {
+          "id": "we-choose",
+          "type": "sort",
+          "prompt": "Sort each direction of the Practice prompt: keep it because it serves a rule, cut it because nothing would be lost, or mark it as a real requirement no rule checks. The rules are C1 to C6 above.",
+          "buckets": [
+            {"id": "keep", "label": "Keep: serves a rule"},
+            {"id": "cut", "label": "Cut: nothing is lost"},
+            {"id": "gap", "label": "Gap: no rule checks it"}
+          ],
+          "items": [
+            {"id": "w1", "text": "Turn my rough notes into an end-of-week update", "bucket": "keep", "feedback": "It is the task itself, and rule C6 checks that the notes are used."},
+            {"id": "w2", "text": "Read the rough notes carefully before you start", "bucket": "cut", "feedback": "It repeats the first direction, which already asks for the notes to be used. No rule checks reading, so nothing a rule sees depends on it."},
+            {"id": "w3", "text": "Send it as a Teams message, not an email", "bucket": "keep", "feedback": "Rule C4 checks that no email wording appears."},
+            {"id": "w4", "text": "Keep it under 150 words", "bucket": "keep", "feedback": "Rule C1 checks the word count."},
+            {"id": "w5", "text": "Group the work by client, not by day", "bucket": "keep", "feedback": "Rule C2 checks the client labels and that no day is used as a label."},
+            {"id": "w6", "text": "Call out the blocker with a Blocker: label", "bucket": "keep", "feedback": "Rule C3 checks for that label."},
+            {"id": "w7", "text": "Say what I need with a Need: label", "bucket": "keep", "feedback": "Rule C3 checks for that label too. One rule can have two directions behind it, and each one is still needed."},
+            {"id": "w8", "text": "Keep the tone factual, not self-promotional", "bucket": "keep", "feedback": "Rule C5 checks for praise words and exclamation marks."},
+            {"id": "w9", "text": "End with one line on the plan for next week", "bucket": "gap", "feedback": "It is a real requirement, and none of the six rules checks it. It is a gap in the rules, so it is not cut and not given a rule link."}
+          ]
+        },
+        {
+          "id": "we-predict",
+          "type": "sort",
+          "prompt": "The repeated direction is removed and nothing else changes. Place each result where you expect it to go across five fresh answers: rise, stay the same or fall.",
+          "buckets": [
+            {"id": "rises", "label": "Rises"},
+            {"id": "stays", "label": "Stays the same"},
+            {"id": "falls", "label": "Falls"}
+          ],
+          "items": [
+            {"id": "x1", "text": "C1 Length", "bucket": "stays", "feedback": "The length direction is still there, so the word count has no reason to move."},
+            {"id": "x2", "text": "C2 Grouped by client", "bucket": "stays", "feedback": "The grouping direction is untouched."},
+            {"id": "x3", "text": "C3 Blocker and ask", "bucket": "stays", "feedback": "Both label directions are untouched, so the labels have no reason to come and go."},
+            {"id": "x4", "text": "C4 Teams, not email", "bucket": "stays", "feedback": "The Teams direction is untouched."},
+            {"id": "x5", "text": "C5 Factual tone", "bucket": "stays", "feedback": "The tone direction is untouched."},
+            {"id": "x6", "text": "C6 Uses the rough notes", "bucket": "stays", "feedback": "The first direction still asks for the notes to be used, so the repeat added nothing the rule needs."},
+            {"id": "x7", "text": "Share of directions that serve a rule", "bucket": "rises", "feedback": "Taking out a direction that serves no rule makes the share go up, because the total shrinks and the top number does not."}
+          ],
+          "reveal": "**These are saved answers, not a measurement.** They are samples written for this lesson, with no recorded model. Your own numbers may differ.\n\n**The direction map, before the cut.**\n\n| # | Direction | Rule or reason |\n| --- | --- | --- |\n| 1 | Turn my rough notes into an end-of-week update | C6 |\n| 2 | Read the rough notes carefully before you start | no rule: repeats direction 1 |\n| 3 | Send it as a Teams message, not an email | C4 |\n| 4 | Keep it under 150 words | C1 |\n| 5 | Group the work by client, not by day | C2 |\n| 6 | Call out the blocker with a Blocker: label | C3 |\n| 7 | Say what I need with a Need: label | C3 |\n| 8 | Keep the tone factual, not self-promotional | C5 |\n| 9 | End with one line on the plan for next week | no rule: gap, no rule checks it |\n\n7 of 9 directions serve a rule (77%), which does not meet 90%.\n\n**The cut.** Prediction, written first: no rule should change, because direction 1 already asks for the notes to be used, and no rule checks careful reading. The edit removes one line:\n\n`- Read the rough notes carefully before you start.`\n\n| Rule | Before | After the cut |\n| --- | --- | --- |\n| C1 Length | 4 of 5 | 4 of 5 |\n| C2 Grouped by client | 5 of 5 | 5 of 5 |\n| C3 Blocker and ask | 4 of 5 | 4 of 5 |\n| C4 Teams, not email | 5 of 5 | 5 of 5 |\n| C5 Factual tone | 4 of 5 | 4 of 5 |\n| C6 Uses the rough notes | 5 of 5 | 5 of 5 |\n| Overall | 27 of 30 | 27 of 30 |\n| NOT CHECKED | none | none |\n\n**Read every rule.** Every rule has the same score. A different answer fails each rule in a different place, which is normal because answers vary. This is a simpler prompt with an unchanged score. It is not a gain.\n\n**New log entry.** Iteration 1. Hypothesis: no rule changes, because the removed line repeats direction 1. Change: removed the line that asks for careful reading. Result: 27 of 30 before and after, with no rule changed. Reasoning: the rules cannot see any loss, so the shorter prompt is kept. Decision: kept.\n\n**After the cut.** 7 of 8 directions serve a rule (87%). That is higher, and it still does not meet 90%, because direction 9 is a real requirement that no rule checks. It stays flagged as a coverage gap and is never deleted or given a made-up rule. Closing it means adding a rule and measuring again, as you did in Part 4. The audit is complete, and the criterion is not met. Those are two separate results.\n\n**What the score does not tell you.** Nothing here checks how the update reads to your project lead. Read one answer against what you first needed.\n\nYour own cut will differ: your prompt, your answers and your numbers are your own."
+        },
+        {
+          "id": "we-reflect",
+          "type": "reflection",
+          "prompt": "After you have predicted and read the results, write two or three sentences: why was the share higher after the cut, and why was the criterion still not met?",
+          "min_words": 15
+        }
+      ],
+      "retrieval": [
+        {
+          "id": "r-p5-we-1",
+          "prompt": "Why is a worked example not a measurement of your prompt?",
+          "options": [
+            {"id": "a", "text": "Its answers are saved ones, not yours", "correct": true, "feedback": "Right. Only your own cut, with your own answers, is measured."},
+            {"id": "b", "text": "Its rules differ from every rule here", "correct": false, "feedback": "It uses the same kind of rules. What differs is that its answers are saved samples."},
+            {"id": "c", "text": "Its checker cannot be run twice, ever", "correct": false, "feedback": "A checker gives the same verdict every time. The example is a demonstration."},
+            {"id": "d", "text": "Its scores are guesses made in advance", "correct": false, "feedback": "The scores come from running the checker on saved answers."}
+          ]
+        },
+        {
+          "id": "r-p5-we-2",
+          "prompt": "A requirement no rule checks stays in the prompt after the cut. Why?",
+          "options": [
+            {"id": "a", "text": "It is real and no rule covers", "correct": true, "feedback": "Right. You mark the gap and may close it later with a new rule."},
+            {"id": "b", "text": "It is filler that nobody has noticed", "correct": false, "feedback": "Filler adds nothing. A real requirement is something the update truly needs."},
+            {"id": "c", "text": "It serves a rule that is hidden", "correct": false, "feedback": "No rule checks it. A link is never invented."},
+            {"id": "d", "text": "It cannot be removed by the app", "correct": false, "feedback": "The app never edits your prompt. The choice to keep it is yours."}
+          ]
+        }
+      ],
+      "sources": [
+        {"label": "The Practice task prompt for Part 5 (practice only)", "ref": "kit:part5/practice/prompt-v0.md"},
+        {"label": "A log with Iteration 0 already written (practice only)", "ref": "kit:part5/practice/iteration-log.md"}
+      ],
+      "primary_source": {
+        "label": "The Practice task prompt for Part 5 (practice only)",
+        "ref": "kit:part5/practice/prompt-v0.md",
+        "why": "It holds all nine directions, so you can see which one repeats another and which one no rule checks."
+      },
+      "related": {
+        "lessons": ["p5-cut-and-measure", "p5-handoff"],
+        "glossary": ["Direction", "Load-bearing", "Measured gain on these rules", "Baseline (Iteration 0)"]
+      }
+    },
+    {
+      "id": "p5-handoff",
+      "title": "Hand it over",
+      "win": "You can say what a folder needs so someone else can check it alone, and what a green score does not tell them.",
+      "minutes": 6,
+      "skippable": false,
+      "body": "**In the method.** Keep a record. A result someone else can rerun is evidence. A result only you can rerun is a claim.\n\n**The idea.** A package is a folder that holds everything a stranger needs: your kept prompt, your test cases, the checker, the five saved answers, your direction map and your log. A README is optional. What matters is that the way to run the check is easy to find and says what it needs. Only the version you kept goes in, because the score and the log describe that version. A cut you undid stays in your log as undone, and stays out of the folder.\n\n**The rerun.** The app copies the folder to a temporary place and runs the check there on its own five answers. It starts no AI and uses no credential and not your project folder. It then compares the counts with your log. A checker that reads a file outside the folder fails, and the app names the file.\n\n**What a green score does not prove.** It is evidence about your rules and nothing more. It does not show that the prompt works on another AI, and the app does not check that, nor does it judge your reasoning.\n\n**How this course does it.** The app builds the folder from your files and never edits your originals. Other approaches work too.\n\n**Where you go next.** Part 6 is where you choose My own task.\n\n**Stage 3 note (optional).** The Prompt that Stage 3 asks for needs at least 90% of its instructions to be load-bearing, and a package of the three artifacts. The program's own instructions decide what to submit, and nothing in this note is needed to finish this Part.\n\nThe questions are for you, so answer them or move on.",
+      "activities": [
+        {
+          "id": "ho-why",
+          "type": "choice",
+          "prompt": "Why does the app run your package from a different folder?",
+          "options": [
+            {"id": "a", "text": "To show it works without your files", "correct": true, "feedback": "Right. A package that only works in your own folder cannot be checked by anyone else."},
+            {"id": "b", "text": "To get a higher score from rules", "correct": false, "feedback": "The score is the same. The point is where the check can run."},
+            {"id": "c", "text": "To hide the files in your project", "correct": false, "feedback": "Your files stay where they are. The rerun uses a temporary copy."},
+            {"id": "d", "text": "To test the prompt on another AI", "correct": false, "feedback": "No AI is started. The rerun repeats the check on five saved answers."}
+          ]
+        },
+        {
+          "id": "ho-reflect",
+          "type": "reflection",
+          "prompt": "Write two or three sentences for the person who will check your folder: what the score tells them about your prompt, and what it does not.",
+          "min_words": 15
+        }
+      ],
+      "retrieval": [
+        {
+          "id": "r-p5-ho-1",
+          "prompt": "Which version of your prompt goes into the package?",
+          "options": [
+            {"id": "a", "text": "The version the final score describes", "correct": true, "feedback": "Right. If the cut was undone, that is the version you kept before it."},
+            {"id": "b", "text": "Every single version you ever tried", "correct": false, "feedback": "Older versions stay in your log. The folder holds one version."},
+            {"id": "c", "text": "The newest version, even if undone", "correct": false, "feedback": "An undone cut stays out, because its score is not the one you are handing over."},
+            {"id": "d", "text": "The version the app likes best", "correct": false, "feedback": "The app never picks a version. The decision was yours."}
+          ]
+        },
+        {
+          "id": "r-p5-ho-2",
+          "prompt": "The rerun's counts differ from your log. What does the app do?",
+          "options": [
+            {"id": "a", "text": "Names each difference and then changes nothing", "correct": true, "feedback": "Right. The app only reports. Any fix to the folder or the log is yours."},
+            {"id": "b", "text": "Rewrites your log to match the rerun", "correct": false, "feedback": "The app never edits your log."},
+            {"id": "c", "text": "Loosens a rule until the counts match", "correct": false, "feedback": "Rules are never changed to make a result match."},
+            {"id": "d", "text": "Marks the audit complete all the same", "correct": false, "feedback": "A package that does not reproduce your log is not a proven handoff."}
+          ]
+        }
+      ],
+      "sources": [
+        {"label": "Load-bearing instructions, in plain words", "ref": "kit:part5/load-bearing.md"},
+        {"label": "A log with Iteration 0 already written (practice only)", "ref": "kit:part5/practice/iteration-log.md"}
+      ],
+      "primary_source": {
+        "label": "Load-bearing instructions, in plain words",
+        "ref": "kit:part5/load-bearing.md",
+        "why": "It says what the score does not prove and what the app does not check."
+      },
+      "related": {
+        "lessons": ["p5-worked-example"],
+        "glossary": ["Kept version", "Load-bearing"]
+      }
+    }
+  ]
+}

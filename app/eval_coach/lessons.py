@@ -606,7 +606,7 @@ def load_step_content():
     missing or invalid file, a step with no text, a step id two Parts share, or a step `kind` nobody handles.
     """
     problems = []
-    from . import attempt_steps, criteria_steps, input_step, part_steps  # noqa: F401  registers the step kinds
+    from . import attempt_steps, audit_steps, criteria_steps, input_step, part_steps  # noqa: F401  registers the step kinds
     content, ui = None, {}
     for part in state.PARTS:
         try:

@@ -67,8 +67,26 @@
        "finished_body": "Your work is saved in your project folder: your iteration log with two documented rounds, and the version of your prompt that you kept. You can now change a prompt one thing at a time, check it again with the same rules, read every rule and not only the total, and say in your own words why you kept or undid a change. Part 5 starts from the version you kept. Reviews will still appear here when they are due.",
        "finished_body_practice": "Your work is saved in your project folder, in part-4{sep}practice: a practice log with two documented rounds, and the version of the Practice prompt that you kept. These results are for practice only and cannot be submitted. You can now change a prompt one thing at a time, check it again with the same rules, read every rule and not only the total, and say in your own words why you kept or undid a change. Part 5 starts from the version you kept. Reviews will still appear here when they are due."
      }},
-    {"n": 5, "id": "part-5", "title": "Load-bearing audit and packaging", "kind": "soon",
-     "outcome": "I keep only the instructions that earn their place and package my work so someone else can use it."},
+    {"n": 5, "id": "part-5", "title": "Load-bearing audit and packaging", "kind": "course",
+     "outcome": "I keep only the instructions that earn their place and package my work so someone else can use it.",
+     "skip": {
+       "teaches": "How to list every instruction in a prompt, link each one to the rule it serves, cut one and measure what the cut did, and gather the result into a folder someone else can check.",
+       "matters": "A prompt full of instructions nobody can justify is hard to improve, and a result only you can rerun is a claim and not evidence."
+     },
+     "ui": {
+       "brand_sub": "Part 5 · Load-bearing audit and packaging",
+       "map_title": "Part {n}: ",
+       "map_aria": "Course map. You are at Part {n} of {total}.",
+       "course_groups": [
+         {"id": "start", "label": "Start from what you kept", "items": ["p5-mission", "audit-start"]},
+         {"id": "map", "label": "Map your directions", "items": ["p5-load-bearing", "p5-map-it", "audit-map"]},
+         {"id": "cut", "label": "Cut one and measure", "items": ["p5-cut-and-measure", "p5-worked-example", "audit-hypothesis", "audit-edit", "audit-measure", "audit-decide"]},
+         {"id": "handoff", "label": "Hand it over", "items": ["p5-handoff", "audit-package", "audit-handoff"]}
+       ],
+       "finished_title": "You have finished Part 5",
+       "finished_body": "Your work is saved in your project folder: your direction map in audit-map.md, your iteration log with the entry for your cut, and the package in part-5{sep}package, which someone else can check without asking where anything is. You now hold a leaner prompt you can defend, and a log entry that shows what the cut did to the scores. The app does not certify your work. In Part 6 you choose My own task. Reviews will still appear here when they are due.",
+       "finished_body_practice": "Your work is saved in your project folder, in part-5{sep}practice: a practice log with the entry for your cut, a direction map and a practice package. These results are for practice only and cannot be submitted. You now know how to cut a prompt and measure what the cut did, and how to build a folder someone else can check. The app does not certify your work. In Part 6 you choose My own task. Reviews will still appear here when they are due."
+     }},
     {"n": 6, "id": "part-6", "title": "Your own task", "kind": "live",
      "outcome": "A live working meeting. You choose a task of your own that repeats, has clear requirements and can be checked by rules, and talk your ideas through with the others."}
   ],
