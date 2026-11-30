@@ -663,10 +663,25 @@ test('reconnect: finishing a step shows no reconnect notice', async ({ page, req
 
 test('reconnect: an unexpected drop shows the notice after repeated failures, and it goes away when the stream is back', async ({ page, request }) => {
   await openPart1(page, request, { reach: 'cold' });
+  await savePrompt(page, 'Please write my Friday update.');
+  await expect(page.locator('.term-status')).toHaveText('Your AI is running.');
   await page.route('**/api/terminal/stream*', (route) => route.abort());
   await page.reload();
   await page.locator('#series-open-part-1').click();
   await expect(page.locator('#notices')).toContainText(RECONNECT_NOTICE, { timeout: 15000 });
   await page.unroute('**/api/terminal/stream*');
   await expect(page.locator('#notices')).not.toContainText(RECONNECT_NOTICE, { timeout: 15000 });
+});
+
+test('reconnect: a dropped stream after the task finished and the AI stopped shows no notice', async ({ page, request }) => {
+  await openPart1(page, request, { reach: 'cold' });
+  await savePrompt(page, 'Please write my Friday update.');
+  await expect(page.locator('.term-status')).toHaveText('Your AI is running.');
+  await control(request, '/control/output', { step: 'cold', text: 'Update for Friday.' });
+  await expect(page.locator('#continue')).toBeVisible();
+  await page.route('**/api/terminal/stream*', (route) => route.abort());
+  await page.reload();
+  await page.locator('#series-open-part-1').click();
+  await page.waitForTimeout(12000);
+  await expect(page.locator('#notices')).not.toContainText('Trying to reconnect');
 });
