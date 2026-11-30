@@ -337,6 +337,20 @@
       "meaning": "A rule that moves to or from NOT CHECKED between two rounds. A rule that becomes NOT CHECKED is lost coverage and never a gain, because the total no longer reflects it.",
       "lesson": "p4-read-results",
       "card": false
+    },
+    {
+      "term": "Direction",
+      "kind": "idea",
+      "meaning": "One instruction to the AI inside a prompt, such as \"Keep it under 150 words\". The rough notes you hand over and background facts about the day are not directions. One direction that serves two rules is still one direction.",
+      "lesson": "p5-load-bearing",
+      "card": false
+    },
+    {
+      "term": "Load-bearing",
+      "kind": "idea",
+      "meaning": "A direction is load-bearing when taking it out would lose something a rule checks. Two questions decide it: which rule does it serve, and what would be lost without it? A link to a rule is a reason to look closer, not proof that the direction is needed.",
+      "lesson": "p5-load-bearing",
+      "card": false
     }
   ]
 }

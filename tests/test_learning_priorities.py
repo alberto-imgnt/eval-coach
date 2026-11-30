@@ -407,9 +407,9 @@ class ThresholdRules(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
-    def test_the_spec_holds_the_unbuilt_handoff_contract(self):
+    def test_the_spec_holds_the_handoff_contract_for_both_sides(self):
         section = section_of(SPEC, "## Evidence handoff (contract for Parts 4 and 5)")
-        self.assertIn("Not yet built", section)
+        self.assertIn("Both sides are built", section)
         for code in ("prompt_changed", "rules_changed", "checker_changed", "answers_changed", "results_missing",
                      "log_mismatch", "coverage_changed"):
             with self.subTest(code=code):

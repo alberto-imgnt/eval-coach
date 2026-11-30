@@ -173,10 +173,11 @@ class Order(P4):
                          ("course", "not_started", 0, len(PART.course)))
         self.assertTrue(part_4["can_skip"])
         self.assertEqual([x["id"] for x in part_4["lessons"]], list(PART.lesson_ids))
-        for part_id, kind in (("part-5", "soon"), ("part-6", "live")):
+        for part_id, kind in (("part-6", "live"),):
             self.assertEqual(rows[part_id]["kind"], kind)
             self.assertNotIn("state", rows[part_id])
             self.assertNotIn("lessons", rows[part_id])
+        self.assertEqual(rows["part-5"]["kind"], "course")
 
     def test_part_4_offers_no_restart_and_refuses_one(self):
         self.to_hypothesis_1()

@@ -32,6 +32,7 @@ module.exports = function part4Stages(h) {
   const PART4_TMP = path.join(L.WORK, 'part4-tmp');
 
   const p4Answers = (kind) => P4_RUNS.map((k) => {
+    if (kind === 'cut') return readText(path.join(GOLDEN, 'part5-worked', 'after', `run-${k}.txt`));
     if (kind === 'gain' || kind === 'flat') return readText(path.join(WORKED, kind === 'gain' ? 'round-1' : 'round-2', `run-${k}.txt`));
     if (kind === 'worse') return readText(path.join(NORTHWIND_SAMPLES, ['sample-run-3.txt', 'sample-run-5.txt', 'fixture-bad.txt', 'fixture-polished-but-wrong.txt', 'sample-run-3.txt'][k - 1]));
     return readText(path.join(NORTHWIND_SAMPLES, `sample-run-${k}.txt`));
@@ -148,8 +149,8 @@ module.exports = function part4Stages(h) {
       const view = await p4Step(step);
       check(`${label}: the page lists ${k} of 5 saved`, view.data.runs.filter((r) => r.done).length === k && view.status === 'active', JSON.stringify(view.data.runs.map((r) => r.done)));
       if (k === 1) {
-        p4Refused(`${step}: the hypothesis cannot change once an answer is saved`, await p4Submit(`hypothesis-${n}`, { action: 'save', text: 'Changed after the first answer.' }), 'hypothesis_locked');
-        p4Refused(`${step}: the prompt cannot change once an answer is saved`, await p4Submit(`edit-${n}`, { action: 'save', prompt: `${prompt}\nChanged after the first answer.\n` }), 'edit_locked');
+        p4Refused(`${step}: the hypothesis cannot change once an answer is saved`, await p4Submit(ctx.hypothesisStep || `hypothesis-${n}`, { action: 'save', text: 'Changed after the first answer.' }), 'hypothesis_locked');
+        p4Refused(`${step}: the prompt cannot change once an answer is saved`, await p4Submit(ctx.editStep || `edit-${n}`, { action: 'save', prompt: `${prompt}\nChanged after the first answer.\n` }), 'edit_locked');
       }
     }
     const done = await p4Step(step);
@@ -646,5 +647,11 @@ module.exports = function part4Stages(h) {
     check('part 4 practice: no violations', state.violations.length === 0, state.violations.join(' | '));
   }
 
-  return { part4: stagePart4, 'part4-practice': stagePart4Practice };
+  const stages = { part4: stagePart4, 'part4-practice': stagePart4Practice };
+  // The helpers Part 5's stages reuse. Not enumerable, so they are never taken for stage names.
+  Object.defineProperty(stages, 'helpers', {
+    value: { p4Step, p4Submit, p4Ok, p4Refused, p4Session, p4Collect, p4Counts, p4Total, p4Fraction, p4Independent, p4ParticipantWrites, p4EditEntry, p4Section, p4Answers, p4ScanProgress, linkPf, unlinkPf, completeSimply, lf, fmt, escapeRe, digest, P4_RUNS, P4_MEASURE_LINE, P4_CHECKER },
+    enumerable: false,
+  });
+  return stages;
 };

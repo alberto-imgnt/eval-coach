@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import attempt_steps, baseline, criteria_steps, demo_access, gates, import_checks, models, parsers, part_steps, project, promptfoo, resources, runner, scan
+from . import attempt_steps, audit_steps, baseline, criteria_steps, demo_access, gates, import_checks, models, parsers, part_steps, project, promptfoo, resources, runner, scan
 from . import lessons as lesson_lib
 from . import reset as reset_lib
 from . import review as review_lib
@@ -422,6 +422,8 @@ class Engine:
                 course_text = _deep_merge(course_text, self.part_ui[chosen.id])
             if chosen.id == "part-4" and p is not None:
                 course_text = attempt_steps.finished_text(self, course_text)
+            if chosen.id == "part-5" and p is not None:
+                course_text = audit_steps.finished_text(self, course_text)
             return {
                 "configured": p is not None,
                 "setup": {

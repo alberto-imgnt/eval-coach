@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "start": {
+    "ok": "Your kept version has evidence that still matches its files, so the audit can start from it.",
+    "practice_offer": "You can do Part 5 on the Practice task instead. It is for practice only and cannot be submitted, and your own files are not read or changed.",
+    "reasons": {
+      "part_4_skipped": "You skipped Part 4, so there is no kept version to audit.",
+      "no_baseline": "There is no starting score yet. Finish Part 3 and Part 4 first.",
+      "prompt_changed": "The prompt of your kept version was changed after it was scored. The saved score no longer describes the file.",
+      "rules_changed": "The test cases of your kept version were changed after it was scored. The saved score no longer describes them.",
+      "checker_changed": "The checker of your kept version was changed after it was scored. The saved score no longer describes it.",
+      "answers_changed": "The five saved answers of your kept version are not the ones that were scored: one is missing, empty or different.",
+      "results_missing": "The saved results for your kept version are missing or no longer match the app's record.",
+      "log_mismatch": "The entry for your kept version in your iteration log does not match its saved results.",
+      "coverage_changed": "Your kept version reports a different set of rules from Iteration 0, so its score cannot be compared with where you started."
+    },
+    "never_repairs": "Nothing in your project was changed. Fix the file yourself, then check again."
+  },
+  "map": {
+    "starter": [
+      "# Direction map",
+      "",
+      "List every direction in your prompt, one row for each. A direction is one instruction to the AI.",
+      "Task input and background facts are not directions. One direction that serves two rules is one row.",
+      "In the Rule column write the rule id from your test cases, for example C1. Write more than one id with commas.",
+      "If no rule checks a direction, write no rule and say why in the Reason column.",
+      "If it is a real requirement that no rule checks yet, start the reason with the word gap.",
+      "The row marked example is ignored. Add your own rows below it.",
+      "",
+      "| # | Direction | Rule | Reason |",
+      "| --- | --- | --- | --- |",
+      "| example | Name the Blocker in one line | C2 | |",
+      "| 1 | | | |"
+    ],
+    "missing": "audit-map.md was not found. It is the table that lists each direction in your prompt and the rule it serves. Save it in your project folder, then check again.",
+    "empty": "audit-map.md has no directions yet. Add one row for each direction in your prompt, then check again.",
+    "unreadable": "audit-map.md could not be read: {error}",
+    "unknown_rule": "Row {row} names {ids}, which is not one of your rules. Use a rule id from your test cases, or write no rule and say why.",
+    "undecided_row": "Row {row} has no rule and no reason. Name the rule it serves, or write no rule and say why.",
+    "gap_row": "Row {row} is a coverage gap: a real requirement that no rule checks. It does not count as load-bearing. Decide whether to add a rule for it.",
+    "reasoned_row": "Row {row} has no rule. Its reason is recorded, and it does not count as load-bearing.",
+    "undecided_summary": "{mapped} of {total} directions have a rule. {count} still {verb} a decision.",
+    "decided_summary": "Every direction is mapped or has a reason.",
+    "counts": {
+      "one": "One", "two": "Two", "three": "Three", "four": "Four", "five": "Five", "six": "Six", "seven": "Seven",
+      "eight": "Eight", "nine": "Nine", "ten": "Ten"
+    },
+    "verb_one": "needs",
+    "verb_many": "need"
+  },
+  "share": {
+    "line": "{mapped} of {total} directions serve a rule ({percent}%).",
+    "meets": "That meets the 90% mark.",
+    "below": "That does not meet the 90% mark.",
+    "none": "There are no directions yet, so there is no share to show, and the 90% mark is not met.",
+    "source": "The 90% mark comes from the Stage 3 prompt requirement. Mapping each direction to a rule is the method this course uses to check it."
+  },
+  "outcome": {
+    "complete": "Audit complete: every direction is accounted for, your new log entry matches the saved results, and your package reruns from another folder.",
+    "not_complete": "Audit not complete yet: {todo}.",
+    "todo_map": "finish your direction map",
+    "todo_cut": "document your cut in your iteration log",
+    "todo_package": "build your package",
+    "todo_rerun": "rerun your package from another folder",
+    "meets": "Meets the criterion: at least 90% of your directions serve a rule.",
+    "not_meets": "Does not meet the criterion yet: fewer than 90% of your directions serve a rule.",
+    "separate": "These are two separate results. You can finish the audit without meeting the criterion."
+  },
+  "round": {
+    "errors": {
+      "no_baseline": "Finish Part 4 first. Your kept version is the starting point for the audit.",
+      "no_start_files": "{files} was not found, so there is nothing to copy for cut {n}.",
+      "unknown_attempt": "There is no cut {n}.",
+      "undecided": "Cut {n} is still waiting for your decision. Choose keep or undo for it first.",
+      "hypothesis_needed": "Write and save your prediction for cut {n} first. It says what you expect the cut to change, and it has to exist before you score anything.",
+      "hypothesis_blank": "Write your prediction before you save it.",
+      "hypothesis_locked": "Cut {n} already has an answer saved, so its prediction cannot change now. A prediction written after the result is not a prediction.",
+      "hypothesis_changed": "The prediction saved for cut {n} was changed outside the app. Save it again in the prediction step.",
+      "answers_missing": "Cut {n} needs five saved answers before it can be scored. Missing or empty: {files}.",
+      "file_missing": "{name} was not found in the folder for cut {n}.",
+      "changed_while_running": "A file for cut {n} changed while the checker was running, so the result was not saved. Score it again.",
+      "already_decided": "Cut {n} is already marked {decision}, so it cannot be scored again.",
+      "not_scored": "Score cut {n} before you decide about it.",
+      "stale": "The {what} for cut {n} changed after it was scored. Score it again before you decide.",
+      "folder_busy": "The files for cut {n} could not be saved: {error}",
+      "bad_start": "Choose your own kept version or the Practice task.",
+      "start_fixed": "Your starting point is fixed now that the cut exists. To use the other one, reset your lesson progress in Settings; your files are kept.",
+      "practice_busy": "The Practice files could not be saved: {error}",
+      "evidence_refused": "{reason} {never_repairs}"
+    },
+    "evidence": {
+      "gain": "measured gain on these rules",
+      "unchanged": "a simpler prompt with an unchanged score",
+      "drop": "a drop on at least one rule",
+      "no_gain": "no measured gain on these rules",
+      "coverage_not_gain": "The set of rules or the checker changed, so this is not counted as a gain.",
+      "line": "Cut {n}: {verdict}. The score went from {before} to {after}."
+    },
+    "notes": {
+      "unchanged": "A simpler prompt with an unchanged score is a valid result. It is not a gain, and it is a reason to keep the shorter prompt.",
+      "drop": "{names} scored lower after the cut. Investigate why, or undo the cut. Do not change the checker to make the score come back.",
+      "gain": "The score is higher. Check every rule, not only the total.",
+      "read_one": "A green score is not proof. Read one of the five answers against what you first needed, and write what the score does not tell you."
+    },
+    "coverage": {
+      "changed": "The set of rules or the checker is different from your kept version ({details}). This is not counted as a gain.",
+      "checker": "the checker is different"
+    },
+    "five_answers": {
+      "met": "Your five answers pass {passes} of {total} checked results.",
+      "below": "Your five answers pass {passes} of {total} checked results.",
+      "next_step": ""
+    },
+    "completion": {
+      "done": "You have documented your cut.",
+      "need_one": "Your cut is not documented yet.",
+      "need_two": "Your cut is not documented yet."
+    },
+    "gate": {
+      "entry": {"label": "Cut {n} has one log entry", "ok": "", "fail": "{problem}"},
+      "decision": {"label": "Cut {n} decision matches", "ok": "The log and the app agree on the decision.", "fail": "{problem}"},
+      "hypothesis": {"label": "Cut {n} prediction is the saved one", "ok": "The log's Hypothesis is the prediction you saved, ignoring spacing.", "fail": "{problem}"},
+      "scored": {"label": "Cut {n} was scored on the files it has now", "ok": "", "fail": "{problem}"},
+      "counts": {"label": "Cut {n} pass counts match the app's count", "ok": "Every pass count and the overall total match.", "fail": "{problem}"},
+      "not_checked": {"label": "Cut {n} NOT CHECKED criteria are listed", "ok": "The log lists the same criteria as not checked.", "fail": "{problem}"},
+      "written": {"label": "Cut {n} has your Change, Result and Reasoning", "ok": "Your own words are there.", "fail": "{problem}"},
+      "problems": {
+        "no_entry": "The log has no entry for cut {n}. It should start with a heading such as Iteration {n}: your cut.",
+        "two_entries": "The log has more than one entry for cut {n}. Keep one in the log file.",
+        "written_missing": "The log entry for cut {n} has no text for: {fields}. Write them in your own words.",
+        "decision_missing": "The log entry for cut {n} has no Decision line. It should say kept, undone or pending.",
+        "decision_differs": "The log says cut {n} was {log}. The app has it as {app}.",
+        "hypothesis_unsaved": "No prediction is saved for cut {n}, so the log cannot be compared with it.",
+        "hypothesis_missing": "The log entry for cut {n} has no Hypothesis. The saved prediction says: {saved}",
+        "hypothesis_differs": "The Hypothesis in the log for cut {n} is not the prediction you saved. Saved: {saved} Log: {log}",
+        "not_scored": "Cut {n} has not been scored yet.",
+        "stale": "The results are older than the {what} for cut {n}. Score it again.",
+        "results_missing": "The saved results for cut {n} could not be read. Score it again.",
+        "results_changed": "The saved results for cut {n} do not match the app's record. Score it again.",
+        "wait_scored": "This is compared once cut {n} has been scored."
+      },
+      "nudge_coverage": {
+        "label": "",
+        "text": "Cut {n} reports a different set of rules from your kept version. It is flagged and is never counted as a gain."
+      }
+    }
+  },
+  "package": {
+    "ordinals": ["first", "second", "third", "fourth", "fifth"],
+    "errors": {
+      "no_version": "There is no version to package yet. Finish the cut and its decision first.",
+      "file_missing": "{name} is needed in the package and was not found.",
+      "answer_missing": "The checker needs the {ordinal} saved answer. Add it to the package and try again.",
+      "folder_busy": "The package could not be built: {error}",
+      "package_missing": "The package folder was not found. Build the package first.",
+      "log_missing": "iteration-log.md is not in the package. Build the package first.",
+      "log_entry": "The package's iteration log has no entry for the version it holds. {problem}",
+      "rerun_failed": "The check could not run from another folder: {error}",
+      "rerun_file": "The check could not run from another folder because it needs {file}, which is not in the package. Add the file to the package or change the checker to read only files inside it.",
+      "rerun_busy": "A check is already running. Wait for it to finish."
+    },
+    "kept_existing": "{files} was already in the package and was left as it is.",
+    "built": "Your package is in {folder}.",
+    "practice_only": "This package is built from the Practice task. It is an example only and cannot be submitted.",
+    "rerun_ok": "The check ran from another folder, with no AI and no use of your project folder, and its results match your log.",
+    "rerun_differs": "The check ran from another folder, but its results differ from your log: {problems}",
+    "how_to_run": {
+      "title": "How to run this check",
+      "intro": "This folder holds one version of a prompt, the rules it is judged by, five saved answers and the check that scores them. Nothing here calls an AI.",
+      "script": [
+        "You need: Python 3.9 or newer.",
+        "Open a terminal in this folder and run: python check.py runs/run-1.txt runs/run-2.txt runs/run-3.txt runs/run-4.txt runs/run-5.txt"
+      ],
+      "promptfoo": [
+        "You need: Node.js and promptfoo 0.125.1 (the version the app used), and Python 3.9 or newer.",
+        "Open a terminal in this folder and run: npx --yes promptfoo@0.125.1 eval -c promptfooconfig.yaml --no-cache --no-table --no-write --filter-pattern \"^run-[1-5]$\""
+      ],
+      "files": "Files: prompt.md is the prompt, test-cases.md lists the rules, runs holds the five saved answers, audit-map.md maps each direction to a rule, and iteration-log.md records each change and its score.",
+      "practice": "This package is built from the Practice task. It is an example only and cannot be submitted."
+    }
+  }
+}

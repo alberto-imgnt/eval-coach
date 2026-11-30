@@ -3683,21 +3683,11 @@ test('Series map: the page is titled Evaluated systems, opens with the outcome i
   await expect(page.locator('#back-to-series')).toContainText('Back to series map');
 });
 
-test('Series map: Part 5 says Coming soon and does nothing, Part 6 says Live meeting and explains itself', async ({ page, request }) => {
+test('Series map: no Part says Coming soon, and Part 6 says Live meeting and explains itself', async ({ page, request }) => {
   await openMap(page, request, 'course-main', ['mission']);
-  const soon = page.locator('.series-row.k-soon');
-  await expect(soon).toHaveCount(1);
-  await expect(page.locator('#series-part-1')).toHaveClass(/k-course/);
-  await expect(page.locator('#series-part-2')).toHaveClass(/k-course/);
-  await expect(page.locator('#series-part-4')).toHaveClass(/k-course/);
-  expect(await soon.locator('.series-title').allTextContents()).toEqual([PART_TITLES[4]]);
-  for (const row of await soon.all()) {
-    await expect(row.locator('.series-tag')).toHaveText('Coming soon');
-    await expect(row.locator('.series-outcome')).not.toHaveText('');
-    await expect(row.locator('button, a, [tabindex], .series-chevron')).toHaveCount(0);
-    await row.click();
-    await page.keyboard.press('Enter');
-  }
+  await expect(page.locator('.series-row.k-soon')).toHaveCount(0);
+  await expect(page.locator('.series-tag', { hasText: 'Coming soon' })).toHaveCount(0);
+  for (const n of [1, 2, 4, 5]) await expect(page.locator(`#series-part-${n}`)).toHaveClass(/k-course/);
   const live = page.locator('.series-row.k-live');
   await expect(live).toHaveCount(1);
   await expect(live).toContainText('Part 6');

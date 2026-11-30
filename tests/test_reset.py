@@ -467,6 +467,45 @@ class PartFourAttemptsTests(ResetBase):
         self.assertEqual((moved / "hypothesis.md").read_text(encoding="utf-8"), "my hypothesis")
 
 
+class PartFiveFilesTests(ResetBase):
+    """Part 5's cut, practice set and package under part-5/, and audit-map.md, are the participant's own work."""
+
+    def populate(self):
+        super().populate()
+        self.cut = self.paths.part5_attempt(1)
+        self.files = {self.cut.prompt: "my cut", self.cut.run_file(1): "my answer",
+                      self.paths.part5_package() / "HOW-TO-RUN.txt": "how", self.paths.audit_map: "| 1 | a | C1 | |"}
+        for path, text in self.files.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+
+    def test_every_part_5_file_is_on_the_inventory(self):
+        for rel in ("part-5/attempts/1/prompt.md", "part-5/package/check.py", "part-5/practice/audit-map.md",
+                    "audit-map.md"):
+            self.assertEqual(reset.classify_project_path(rel, False), "keep", rel)
+            self.assertEqual(reset.classify_project_path(rel, True), "move", rel)
+        self.assertIsNone(reset.classify_project_path("part-5"))
+
+    def test_the_progress_reset_keeps_every_part_5_file(self):
+        self.reset_progress()
+        for path, text in self.files.items():
+            self.assertEqual(path.read_text(encoding="utf-8"), text)
+        self.assertFalse((self.backup() / "project" / "part-5").exists())
+
+    def test_the_configuration_reset_moves_them_into_the_backup(self):
+        self.reset_config()
+        self.assertFalse(self.paths.part5.exists() or self.paths.audit_map.exists())
+        moved = self.backup() / "project"
+        self.assertEqual((moved / "part-5" / "attempts" / "1" / "prompt.md").read_text(encoding="utf-8"), "my cut")
+        self.assertEqual((moved / "audit-map.md").read_text(encoding="utf-8"), "| 1 | a | C1 | |")
+
+    def test_the_scratch_folder_is_cleared_by_both_resets(self):
+        self.paths.part5_blind_prompt.parent.mkdir(parents=True)
+        self.paths.part5_blind_prompt.write_text("scratch", encoding="utf-8")
+        self.reset_progress()
+        self.assertFalse(self.paths.part5_root.exists())
+
+
 class ReportingTests(ResetBase):
     def test_the_state_names_the_backup_folder_and_the_words(self):
         settings = self.engine.get_state()["settings"]

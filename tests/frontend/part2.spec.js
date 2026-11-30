@@ -148,7 +148,7 @@ const gateText = (page, label) => gateItems(page).filter({ hasText: label });
 
 // ---- the Series map ------------------------------------------------------------------
 
-test('the Series map shows Part 2 with a state and an open control, Part 5 still says Coming soon, and each Part counts its own items', async ({ page, request }) => {
+test('the Series map shows Part 2 with a state and an open control, no Part says Coming soon, and each Part counts its own items', async ({ page, request }) => {
   await control(request, '/control/reset', { scenario: 'ready', part1_reach: 'rewrite' });
   await page.goto(`/?t=${TOKEN}`);
   await expect(page.locator('#step-heading')).toHaveText('Evaluated systems');
@@ -161,13 +161,7 @@ test('the Series map shows Part 2 with a state and an open control, Part 5 still
   await expect(row.locator('.series-action')).toHaveText('Start');
   await expect(row.locator('#series-open-part-2')).toBeVisible();
   await expect(row.locator('#series-toggle-part-2')).toBeVisible();
-  const soon = page.locator('.series-row.k-soon');
-  await expect(soon).toHaveCount(1);
-  expect(await soon.locator('.series-title').allTextContents()).toEqual(['Part 5: Load-bearing audit and packaging']);
-  for (const one of await soon.all()) {
-    await expect(one.locator('.series-tag')).toHaveText('Coming soon');
-    await expect(one.locator('button, a, [tabindex], .series-chevron')).toHaveCount(0);
-  }
+  await expect(page.locator('.series-row.k-soon')).toHaveCount(0);
   // Each Part counts its own items. The row shows a count once a Part is started; the state carries all three.
   const parts = Object.fromEntries((await apiState(request)).series.parts.map((p) => [p.id, p]));
   expect([parts['part-2'].done, parts['part-2'].total]).toEqual([0, 8]);

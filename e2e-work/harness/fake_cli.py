@@ -183,7 +183,8 @@ PART4_WORSE = ("sample-run-3.txt", "sample-run-5.txt", "fixture-bad.txt", "fixtu
 
 
 def part4_blind_folder():
-    return os.getcwd().lower().replace("\\", "/").endswith("/part4/blind")
+    cwd = os.getcwd().lower().replace("\\", "/")
+    return cwd.endswith("/part4/blind") or cwd.endswith("/part5/blind")
 
 
 def part4_answer(prompt):
@@ -199,6 +200,8 @@ def part4_answer(prompt):
     log("part4-answer", answer_of=digest, number=k)
     match = PART4_MARKER.search(prompt)
     kind = match.group(1).lower() if match else ""
+    if kind == "cut":  # Part 5's authored answers after the cut
+        return (GOLD / "part5-worked" / "after" / ("run-%d.txt" % k)).read_text(encoding="utf-8")
     if kind in ("gain", "flat"):
         return (GOLD / "part4-worked" / ("round-1" if kind == "gain" else "round-2") / ("run-%d.txt" % k)).read_text(encoding="utf-8")
     if kind == "worse":

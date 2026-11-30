@@ -1,0 +1,15 @@
+**Northwind**
+- Attended standup and joined two client meetings about the new reporting feature, where we walked through the requirements in detail and agreed on the next steps for the days ahead
+- Spent Monday and Tuesday building the reporting feature, focusing on the core data views, the filters and the export options so that the demo would be ready on time
+- Prepared and ran the demo on Wednesday, collected the feedback from the client and wrote it all down for the team to review
+- Fixed all of the issues that came out of the demo feedback on Friday and checked each fix against the original request
+- Blocker: lost half a day on Thursday waiting on client test data access, which stopped the testing work entirely
+- Need: access granted before Monday so that testing can continue without any further delay
+
+**Contoso**
+- Reviewed the estimate on Friday and shared my notes with the team
+
+**Internal**
+- Helped onboard a new teammate, attended the internal AI lunch and learn, and worked on documentation while I was blocked on the client data
+
+Next week: finish testing the reporting feature and prepare the next demo.
