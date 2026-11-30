@@ -43,6 +43,56 @@ export function lockedProps(ctx, tipId) {
   };
 }
 
+// ---- the end of a Part ------------------------------------------------------
+// Once a Part is Done, its last required page and its closing page offer the way back to the Series map and the way
+// into the next Part. Everything comes from the series state the page already has, so demo access and locks are the
+// server's own.
+
+function endWords(template, vars) {
+  return String(template || '').replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m));
+}
+
+// True when the viewed course item is the last required one of a Part that is Done.
+export function isPartEndItem(ctx, kind, id) {
+  const { state } = ctx;
+  const parts = state && state.series ? state.series.parts : null;
+  const part = parts ? parts.find((p) => p.id === ctx.partId) : null;
+  if (!part || part.state !== 'done') return false;
+  const last = (state.course || [])[(state.course || []).length - 1];
+  return Boolean(last && last.kind === kind && last.id === id);
+}
+
+export function renderPartEnd(ctx) {
+  const series = ctx.state && ctx.state.series;
+  if (!series) return null;
+  const at = series.parts.findIndex((p) => p.id === ctx.partId);
+  if (at < 0 || series.parts[at].state !== 'done') return null;
+  const words = series.ui;
+  const next = series.parts[at + 1] || null;
+  const startable = Boolean(next && next.kind === 'course' && next.state && next.state !== 'locked');
+  let line = null;
+  if (next && !next.state && next.kind === 'live') line = endWords(words.end_live, { n: next.n, title: next.title });
+  else if (next && !next.state && next.kind !== 'course') line = endWords(words.end_soon, { n: next.n, title: next.title });
+  return h(
+    'div',
+    { class: 'part-end', id: 'part-end', key: 'part-end' },
+    h(
+      'div',
+      { class: 'row' },
+      startable
+        ? actionButton(ctx, {
+            label: endWords(words.end_start, { n: next.n, title: next.title }),
+            id: 'part-end-start',
+            kind: 'primary',
+            onClick: () => ctx.actions.openPart(next.id),
+          })
+        : null,
+      actionButton(ctx, { label: words.end_return, id: 'part-end-return', onClick: () => ctx.actions.backToSeries() }),
+    ),
+    line ? h('p', { class: 'hint', id: 'part-end-line' }, line) : null,
+  );
+}
+
 // A button that stays focusable while busy or unavailable (aria-disabled), so
 // keyboard users do not lose their place when its state changes.
 export function actionButton(ctx, { label, busyKey, busyLabel, onClick, kind, disabled, id }) {

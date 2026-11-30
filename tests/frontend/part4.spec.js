@@ -589,6 +589,13 @@ test.describe('finishing', () => {
     await expect(page.locator('#step-heading')).toHaveText('You have finished Part 4');
     await expect(page.locator('.finished-page')).toContainText('two documented rounds');
     await expect(page.locator('.finished-page')).toContainText('practice only');
+    // The last required item is a lesson: its page offers the same two actions, and Part 5 is open.
+    await expect(page.locator('#part-end-start')).toHaveText('Start Part 5: Load-bearing audit and packaging');
+    await expect(page.locator('#part-end-return')).toBeVisible();
+    await page.locator('.course-item', { hasText: LESSONS['p4-keep-and-log'].title }).first().click();
+    await expect(page.locator('#step-heading')).toHaveText(LESSONS['p4-keep-and-log'].title);
+    await expect(page.locator('#part-end-start')).toBeVisible();
+    await expect(page.locator('#part-end-return')).toBeVisible();
   });
 });
 

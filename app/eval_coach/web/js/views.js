@@ -6,7 +6,7 @@ import { h } from './dom.js';
 import { hasLessons, renderCourseNav, renderStepQuestion, tx } from './lessons.js';
 import { PANELS } from './panels.js';
 import { renderSeriesNav } from './series.js';
-import { actionButton, lockIcon, lockTip, lockTipId, lockedProps, modelToggle, optionalLive, section } from './ui.js';
+import { actionButton, isPartEndItem, lockIcon, lockTip, lockTipId, lockedProps, modelToggle, optionalLive, renderPartEnd, section } from './ui.js';
 import { copyPasteText } from './part-steps.js';
 
 // Steps are grouped into phases in the top bar. Any step not listed here (an optional extra) is "extra".
@@ -278,6 +278,7 @@ function renderRestart(ctx, step) {
     actionButton(ctx, {
       label: words.button,
       id: 'step-restart',
+      kind: 'quiet',
       busyKey: `restart-${step.id}`,
       busyLabel: '…',
       onClick: () => ctx.actions.restart(step.id),
@@ -332,6 +333,7 @@ function renderFlowSection(ctx, step) {
           actionButton(ctx, { label: `Continue to: ${ctx.nextStep.title}`, id: 'continue', kind: 'primary', onClick: () => ctx.actions.continueToNext() }),
         )
       : null,
+    done && isPartEndItem(ctx, 'step', step.id) ? renderPartEnd(ctx) : null,
     done ? renderRestart(ctx, step) : null,
   );
 }
@@ -379,6 +381,7 @@ function renderCheckSection(ctx, step) {
           actionButton(ctx, { label: `Continue to: ${ctx.nextStep.title}`, id: 'continue', kind: 'primary', onClick: () => ctx.actions.continueToNext() }),
         )
       : null,
+    step.status === 'done' && isPartEndItem(ctx, 'step', step.id) ? renderPartEnd(ctx) : null,
     step.status === 'done' ? renderRestart(ctx, step) : null,
   );
 }
@@ -472,6 +475,7 @@ export function renderFinished(ctx) {
       h('h1', { id: 'step-heading', tabindex: -1 }, tx(ctx, 'finished_title')),
       h('p', { class: 'lede' }, tx(ctx, 'finished_body')),
       liveOffer,
+      renderPartEnd(ctx),
       h('p', null, 'When you are done, press Quit to stop the app.'),
     );
   }

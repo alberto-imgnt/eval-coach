@@ -393,6 +393,11 @@ class Kinds(TwoParts):
         self.assert_code("not_supported", self.engine.step_skip, ph.STEP)
 
 
+def without_finished(words):
+    # Part 3 has its own closing title and body in series.json; every other word is the shared one.
+    return {k: v for k, v in words.items() if k not in ("finished_title", "finished_body")}
+
+
 class StateOfAPart(TwoParts):
     def test_no_selector_describes_part_three_exactly_as_before(self):
         self.setup_project()
@@ -401,7 +406,7 @@ class StateOfAPart(TwoParts):
         self.assertEqual(self.engine.get_state(part="part-3")["course"], plain["course"])
         self.assertEqual([i["id"] for i in plain["course"]], [i for _, i in store.COURSE])
         self.assertEqual([s["id"] for s in plain["steps"]], list(store.STEP_IDS))
-        self.assertEqual(with_part["course_text"], self.engine.lesson_text["ui"])
+        self.assertEqual(without_finished(with_part["course_text"]), without_finished(self.engine.lesson_text["ui"]))
 
     def test_a_selector_gives_that_parts_course_steps_and_current_item(self):
         self.setup_project()
@@ -430,7 +435,7 @@ class StateOfAPart(TwoParts):
         self.assertEqual(words[ph.ui_key()], "Words for the test Part")
         self.assertEqual({k: v for k, v in words.items() if k != ph.ui_key()},
                          {k: v for k, v in shared.items() if k != ph.ui_key()})
-        self.assertEqual(self.engine.get_state()["course_text"], shared)
+        self.assertEqual(without_finished(self.engine.get_state()["course_text"]), without_finished(shared))
 
     def test_an_unknown_part_is_refused_with_a_plain_message_and_nothing_changes(self):
         self.setup_project()

@@ -118,10 +118,16 @@ async function fillRow(page, n, row, withThreshold) {
   if (withThreshold) await page.locator(`#row-${n}-threshold`).fill(row.threshold);
 }
 
+// Adds a row and waits for the app to move focus to its first field, so a later fill is not pulled into that field.
+async function addRow(page, n) {
+  await page.locator('#ws-add').click();
+  await expect(page.locator(`#row-${n}-requirement`)).toBeFocused();
+}
+
 // Adds a row for each of `rows` (starting at row `first`) and fills it in.
 async function addRows(page, rows, first = 1) {
   for (const [i, row] of rows.entries()) {
-    await page.locator('#ws-add').click();
+    await addRow(page, first + i);
     await expect(page.locator(`#ws-row-${first + i}`)).toBeVisible();
     await fillRow(page, first + i, row);
   }
@@ -378,7 +384,7 @@ test('the draft gate names what is missing: too few rows, no content row, a miss
   await expect(gateText(page, 'Self-check: no two')).toContainText('Tick the second self-check');
   await expect(gateText(page, 'Three or more criteria').locator('.check-mark')).toHaveText('Not yet');
   // Three rows, one missing its criterion, one repeating another.
-  await page.locator('#ws-add').click();
+  await addRow(page, 3);
   await page.locator('#row-3-requirement').fill(ROWS[2].requirement);
   await page.locator('#row-3-type input[value="content"]').check();
   await saveWorksheet(page);

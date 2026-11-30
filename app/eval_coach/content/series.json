@@ -44,6 +44,10 @@
      "skip": {
        "teaches": "How your AI builds a checker from your test cases, how to check that the checker can be trusted, and how to run it on five answers and record a starting score.",
        "matters": "Without a checker you can trust and a starting score, you cannot tell whether a change to your prompt made things better or worse."
+            },
+            "ui": {
+              "finished_title": "You have finished Part 3",
+              "finished_body": "Your work is saved in your project folder. You can now check AI work with a checker you have tested, and you have a baseline score to measure against. In Part 4 you change the prompt and compare each new score with this baseline, so you can see whether a change really helped. Reviews will still appear here when they are due."
      }},
     {"n": 4, "id": "part-4", "title": "Iterating with evaluation-driven development", "kind": "course",
      "outcome": "I change my prompt, check again with the same rules and see whether the score moved.",
@@ -117,7 +121,11 @@
     "open_aria": "{action} Part {n}: {title}",
     "expand": "Show the lessons in Part {n}",
     "collapse": "Hide the lessons in Part {n}",
-    "lessons_label": "Lessons in Part {n}"
+    "lessons_label": "Lessons in Part {n}",
+    "end_return": "Return to Series Map",
+    "end_start": "Start Part {n}: {title}",
+    "end_live": "Part {n} is a live meeting, so there is nothing to open next.",
+    "end_soon": "Part {n} is coming soon, so there is nothing to open next."
   },
   "errors": {
     "skip_unavailable": "Nothing was changed. This Part cannot be skipped right now."

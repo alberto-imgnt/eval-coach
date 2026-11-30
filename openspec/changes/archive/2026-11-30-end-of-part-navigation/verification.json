@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "change": "end-of-part-navigation",
+  "tree": "80b93bbd79c652beac6df01bcf616d571e770c38",
+  "excludes": [
+    "openspec"
+  ],
+  "head": "7d2b99be1f30510b0e3fb6de9de8415b44e60822",
+  "checks": [
+    {
+      "name": "backend",
+      "command": "python -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2365,
+      "finished": "2026-11-30T15:48:46Z"
+    },
+    {
+      "name": "backend-embedded",
+      "command": "spikes\\phase0-preflight\\runtime\\python-embed-3.13.17-nopth\\python.exe -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2365,
+      "finished": "2026-11-30T15:59:14Z"
+    },
+    {
+      "name": "build",
+      "command": "python tools\\build_pyz.py --smoke",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-11-30T15:59:25Z"
+    },
+    {
+      "name": "interface",
+      "command": "node tests/frontend/.tmp/node_modules/@playwright/test/cli.js test --config tests/frontend/playwright.config.js",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-11-30T16:12:34Z"
+    },
+    {
+      "name": "e2e",
+      "command": "cmd /c node e2e-work\\harness\\run-all.js --fresh > e2e-work\\archive-e2e.log 2>&1",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-11-30T16:21:58Z"
+    }
+  ]
+}
