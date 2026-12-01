@@ -524,10 +524,12 @@ def smoke_mac_app():
     env = {**os.environ, "HOME": str(home), "EVAL_COACH_TEST_PYTHON": sys.executable,
            "EVAL_COACH_TEST_URL_FILE": str(url_file), "EVAL_COACH_TEST_NO_BROWSER": "1"}
     apps = []
+    log = open(home / 'app.log', 'wb')
+    result = {'code': 1}
 
     def start():
         url_file.unlink(missing_ok=True)
-        app = subprocess.Popen([program], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        app = subprocess.Popen([program], env=env, stdout=log, stderr=subprocess.STDOUT)
         apps.append(app)
         if not _wait_until(url_file.is_file, 60):
             raise RuntimeError("the app did not write the server address")
@@ -545,7 +547,7 @@ def smoke_mac_app():
             return 1
         print("App started the server:", base)
 
-        second = subprocess.Popen([program], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        second = subprocess.Popen([program], env=env, stdout=log, stderr=subprocess.STDOUT)
         apps.append(second)
         try:
             second.wait(timeout=20)
@@ -586,6 +588,7 @@ def smoke_mac_app():
         print("Force-quit was cleaned up and the app starts again")
         os.kill(app.pid, signal.SIGTERM)
         app.wait(timeout=30)
+        result['code'] = 0
         return 0
     except RuntimeError as err:
         print("FAIL:", err)
@@ -594,6 +597,14 @@ def smoke_mac_app():
         for app in apps:
             if app.poll() is None:
                 app.kill()
+        log.close()
+        if result['code'] != 0:
+            print('--- app output ---')
+            print((home / 'app.log').read_text(errors='replace')[-3000:])
+            server_log = home / '.eval-coach' / 'run' / 'server.log'
+            if server_log.is_file():
+                print('--- server output ---')
+                print(server_log.read_text(errors='replace')[-3000:])
         for pid in _server_processes(marker):
             try:
                 os.killpg(pid, signal.SIGKILL)

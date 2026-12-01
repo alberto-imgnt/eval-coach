@@ -127,6 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let server = server, !quitting else { return .terminateNow }
         quitting = true
+        // If the stop sequence somehow hangs, the app still ends.
+        DispatchQueue.global().asyncAfter(deadline: .now() + 20) { exit(0) }
         DispatchQueue.global().async {
             server.stop()
             DispatchQueue.main.async { NSApp.reply(toApplicationShouldTerminate: true) }
@@ -164,9 +166,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for number in [SIGTERM, SIGINT] {
             signal(number, SIG_IGN)
             let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
-            source.setEventHandler { NSApp.terminate(nil) }
+            source.setEventHandler { [weak self] in self?.quitFromSignal() }
             source.resume()
             signalSources.append(source)
+        }
+    }
+
+    // A signal does not wait for AppKit's terminate handshake: stop everything, then leave.
+    private func quitFromSignal() {
+        guard !quitting else { return }
+        quitting = true
+        let controller = server
+        DispatchQueue.global().async {
+            controller?.stop()
+            exit(0)
         }
     }
 
