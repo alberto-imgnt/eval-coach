@@ -150,6 +150,12 @@ class InstructionsTest(unittest.TestCase):
         for name, text in self.texts().items():
             self.assertRegex(text, r"bash ~/Downloads/eval-coach\.command", name)
 
+    def test_the_app_comes_first_and_the_command_file_is_the_fallback(self):
+        for name, text in self.texts().items():
+            self.assertIn("Eval Coach", text, name)
+            self.assertLess(text.index("Eval Coach"), text.index("eval-coach.command"), name)
+            self.assertIn("fallback", text.lower(), name)
+
     def test_no_advice_that_weakens_macos(self):
         for name, text in self.texts().items():
             lowered = text.lower()

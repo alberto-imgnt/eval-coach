@@ -118,6 +118,39 @@ class TheExeStubAgreesWithTheManifest(unittest.TestCase):
             build_pyz.assemble_exe(b"MZ", b"not an archive")
 
 
+class TheMacAppAgreesWithTheManifest(unittest.TestCase):
+    def swift(self):
+        text = (ROOT / "packaging" / "macapp" / "Pins.swift").read_text(encoding="utf-8")
+        return dict(re.findall(r'static let (\w+) = "([^"]*)"', text))
+
+    def shell(self):
+        text = (ROOT / "packaging" / "launcher.sh").read_text(encoding="ascii")
+        return dict(re.findall(r'^(EC_PY_\w+)="([^"]*)"', text, re.M))
+
+    def test_the_swift_source_is_already_stamped(self):
+        source = (ROOT / "packaging" / "macapp" / "Pins.swift").read_bytes()
+        self.assertEqual(build_pyz.stamp_swift(source, MANIFEST), source)
+
+    def test_the_swift_source_the_launcher_and_the_manifest_hold_the_same_pins(self):
+        swift, shell = self.swift(), self.shell()
+        python = MANIFEST["mac"]["python"]
+        self.assertEqual(swift["pythonVersion"], python["version"])
+        self.assertEqual(swift["pythonVersion"], shell["EC_PY_VERSION"])
+        for swift_prefix, shell_prefix, chip in (("arm64", "EC_PY_ARM64", "arm64"), ("x64", "EC_PY_X64", "x86_64")):
+            for swift_key, shell_key, manifest_key in (("URL", "_URL", "url"), ("SHA256", "_SHA256", "sha256"),
+                                                       ("Bytes", "_BYTES", "download_bytes")):
+                self.assertEqual(swift[swift_prefix + swift_key], shell[shell_prefix + shell_key])
+                self.assertEqual(swift[swift_prefix + swift_key], str(python[chip][manifest_key]))
+
+    def test_changing_one_pin_is_caught(self):
+        changed = json.loads(json.dumps(MANIFEST))
+        changed["mac"]["python"]["arm64"]["sha256"] = "d" * 64
+        source = (ROOT / "packaging" / "macapp" / "Pins.swift").read_bytes()
+        self.assertNotEqual(build_pyz.stamp_swift(source, changed), source)
+        self.assertNotEqual(build_pyz.stamp_swift(source, changed).decode()
+                            .count("d" * 64), 0)
+
+
 class ManifestShape(unittest.TestCase):
     def test_every_pin_has_a_url_and_a_sha256(self):
         found = []
