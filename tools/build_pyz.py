@@ -1,13 +1,16 @@
-"""Build dist/eval-coach.pyz, dist/eval-coach.cmd, dist/eval-coach.command and dist/eval-coach-mac.zip.
+"""Build dist/eval-coach.pyz, dist/eval-coach.exe, dist/eval-coach.cmd, dist/eval-coach.command and dist/eval-coach-mac.zip.
 
-dist/eval-coach.cmd is packaging/launcher.cmd followed by the .pyz bytes: one file
-that finds or installs Python, then runs the app from itself. dist/eval-coach.command
+dist/eval-coach.exe is the Go stub in packaging/stub followed by the .pyz bytes, and
+dist/eval-coach.cmd is packaging/launcher.cmd followed by the .pyz bytes: each is one file
+that finds or installs Python, then runs the app from itself. The .exe is the primary
+Windows download and needs Go to build; the .cmd is the fallback. dist/eval-coach.command
 is the same for a Mac (packaging/launcher.sh), and dist/eval-coach-mac.zip holds it
 with the executable bit set so a double-click works. The pinned runtime values in both
 launchers are stamped from packaging/runtime-manifest.json.
 
 Usage:
-    python tools/build_pyz.py            build all of them
+    python tools/build_pyz.py            build all of them (the .exe is skipped, with a message, when Go is missing)
+    python tools/build_pyz.py --require-exe   fail when the .exe cannot be built
     python tools/build_pyz.py --smoke    build them, then start each launcher the system can
                                          run and check that static files and the kit load
 """
@@ -39,6 +42,10 @@ MAC_LAUNCHER_TARGET = ROOT / "dist" / "eval-coach.command"
 MAC_LAUNCHER_MARKER = b"# ===== eval-coach.pyz follows =====\n"
 MAC_ZIP_TARGET = ROOT / "dist" / "eval-coach-mac.zip"
 MANIFEST = ROOT / "packaging" / "runtime-manifest.json"
+STUB_DIR = ROOT / "packaging" / "stub"
+EXE_TARGET = ROOT / "dist" / "eval-coach.exe"
+GOVERSIONINFO = "github.com/josephspurrier/goversioninfo/cmd/goversioninfo@v1.4.1"
+INIT_FILE = ROOT / "app" / "eval_coach" / "__init__.py"
 EMBEDDED_PYTHON = ROOT / "spikes" / "phase0-preflight" / "runtime" / "python-embed-3.13.17-nopth" / "python.exe"
 
 
@@ -107,7 +114,72 @@ def build_mac_zip(command_bytes, target=MAC_ZIP_TARGET):
         archive.writestr(info, command_bytes)
 
 
-def build():
+def app_version():
+    match = re.search(r'^__version__ = "(\d+)\.(\d+)\.(\d+)"', INIT_FILE.read_text(encoding="utf-8"), re.M)
+    if not match:
+        raise ValueError("app/eval_coach/__init__.py must set __version__ as major.minor.patch")
+    return ".".join(match.groups())
+
+
+def stub_ldflags(manifest):
+    """The -X stamps that carry the pinned Python values into the stub."""
+    python = manifest["windows"]["python"]
+    values = {"pyVersion": python["version"], "pySHA256": python["sha256"], "pyURL": python["url"]}
+    return " ".join(f"-X main.{name}={value}" for name, value in values.items())
+
+
+def assemble_exe(stub_bytes, pyz_bytes):
+    """The stub program followed by the app archive; Python reads the archive from the end of the file."""
+    if not stub_bytes.startswith(b"MZ"):
+        raise ValueError("the stub is not a Windows program")
+    if not pyz_bytes.startswith(b"#!") and not pyz_bytes.startswith(b"PK"):
+        raise ValueError("the app archive is not a zip archive")
+    return stub_bytes + pyz_bytes
+
+
+def _go(*args, cwd=STUB_DIR, env=None):
+    return subprocess.run(["go", *args], cwd=str(cwd), capture_output=True, text=True, timeout=600,
+                          env={**os.environ, **(env or {})})
+
+
+def build_stub(manifest, target, version=None, ldflags=None):
+    """Build the Go stub (with its icon, version information and manifest) into `target`."""
+    version = version or app_version()
+    parts = [int(n) for n in version.split(".")] + [0]
+    resource = STUB_DIR / "resource_windows_amd64.syso"
+    info = _go("run", GOVERSIONINFO, "-64", "-icon", "eval-coach.ico", "-manifest", "eval-coach.manifest",
+               "-o", resource.name, "-product-name", "eval-coach", "-description", "eval-coach launcher",
+               "-internal-name", "eval-coach", "-original-name", "eval-coach.exe",
+               "-company", "Improving", "-copyright", "Improving",
+               "-file-version", f"{version}.0", "-product-version", f"{version}.0",
+               "-ver-major", str(parts[0]), "-ver-minor", str(parts[1]), "-ver-patch", str(parts[2]), "-ver-build", "0",
+               "-product-ver-major", str(parts[0]), "-product-ver-minor", str(parts[1]),
+               "-product-ver-patch", str(parts[2]), "-product-ver-build", "0", "versioninfo.json")
+    if info.returncode != 0:
+        raise RuntimeError("could not make the file properties: " + (info.stderr or info.stdout).strip())
+    built = _go("build", "-trimpath", "-buildvcs=false", "-ldflags", ldflags or stub_ldflags(manifest),
+                "-o", str(target), ".", env={"GOOS": "windows", "GOARCH": "amd64", "CGO_ENABLED": "0"})
+    if built.returncode != 0:
+        raise RuntimeError("could not build the stub: " + (built.stderr or built.stdout).strip())
+    return target
+
+
+def build_exe(pyz, manifest, require):
+    """dist/eval-coach.exe, or a clear message (and a failure when `require`) if Go is not here."""
+    if shutil.which("go") is None:
+        EXE_TARGET.unlink(missing_ok=True)
+        message = "Go is not installed, so dist/eval-coach.exe was not built (the .cmd and the Mac files were)."
+        if require:
+            raise RuntimeError(message)
+        print("Skipped:", message)
+        return False
+    with tempfile.TemporaryDirectory(prefix="eval-coach-stub-") as folder:
+        stub = build_stub(manifest, Path(folder) / "stub.exe")
+        EXE_TARGET.write_bytes(assemble_exe(stub.read_bytes(), pyz))
+    return True
+
+
+def build(require_exe=False):
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     zipapp.create_archive(str(ROOT / "app"), str(TARGET), main="eval_coach.__main__:main",
                           filter=_include, compressed=True)
@@ -117,6 +189,7 @@ def build():
     MAC_LAUNCHER_TARGET.write_bytes(
         assemble_mac_launcher(stamp_sh(MAC_LAUNCHER_SOURCE.read_bytes(), manifest), pyz))
     build_mac_zip(MAC_LAUNCHER_TARGET.read_bytes())
+    build_exe(pyz, manifest, require_exe)
     return TARGET
 
 
@@ -252,18 +325,27 @@ def smoke_commands(python):
     """(file, command) pairs this system can start: every launcher on Windows, the Mac launcher itself on a Mac."""
     if sys.platform == "darwin":
         return [(TARGET, [sys.executable, str(TARGET)]), (MAC_LAUNCHER_TARGET, ["/bin/bash", str(MAC_LAUNCHER_TARGET)])]
-    return [(path, [str(python), str(path)]) for path in (TARGET, LAUNCHER_TARGET, MAC_LAUNCHER_TARGET)]
+    commands = [(path, [str(python), str(path)]) for path in (TARGET, LAUNCHER_TARGET, MAC_LAUNCHER_TARGET)]
+    if sys.platform == "win32" and EXE_TARGET.is_file():
+        commands.append((EXE_TARGET, [str(EXE_TARGET)]))  # the exe finds its own Python
+    return commands
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--require-exe", action="store_true", help="fail when dist/eval-coach.exe cannot be built")
     parser.add_argument("--python", default=str(EMBEDDED_PYTHON) if EMBEDDED_PYTHON.is_file() else sys.executable)
     args = parser.parse_args()
-    target = build()
+    try:
+        target = build(args.require_exe)
+    except RuntimeError as err:
+        print("FAIL:", err)
+        return 1
     print("Built", target, target.stat().st_size, "bytes")
-    for built in (LAUNCHER_TARGET, MAC_LAUNCHER_TARGET, MAC_ZIP_TARGET):
-        print("Built", built, built.stat().st_size, "bytes")
+    for built in (EXE_TARGET, LAUNCHER_TARGET, MAC_LAUNCHER_TARGET, MAC_ZIP_TARGET):
+        if built.is_file():
+            print("Built", built, built.stat().st_size, "bytes")
     if args.smoke:
         if check_mac_files() != 0:
             return 1

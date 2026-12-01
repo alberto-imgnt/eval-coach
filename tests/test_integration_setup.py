@@ -1,4 +1,4 @@
-"""The built eval-coach.cmd, alone in its folder, finds Python, starts the real app and it answers /api/state."""
+"""The built eval-coach.exe and eval-coach.cmd, each alone in its folder, find Python, start the real app and it answers /api/state."""
 from __future__ import annotations
 
 import json
@@ -21,6 +21,7 @@ if sys.platform != "win32":
 from test_setup_cmd import CMD_EXE, SYSTEM_ROOT, real_python_dir, rmtree_with_retries  # noqa: E402
 
 LAUNCHER = ROOT / "dist" / "eval-coach.cmd"
+EXE = ROOT / "dist" / "eval-coach.exe"
 TMP_ROOT = ROOT / "tests" / ".tmp-integration"
 REAL_PROFILE = Path(os.environ["USERPROFILE"]) / ".eval-coach"
 
@@ -60,12 +61,27 @@ class LauncherStartsTheRealApp(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.real_profile_before, _listing(REAL_PROFILE), "the real profile must not change")
 
+    def build(self, require_exe=False):
+        command = [sys.executable, str(ROOT / "tools" / "build_pyz.py")] + (["--require-exe"] if require_exe else [])
+        build = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        self.assertEqual(build.returncode, 0, build.stdout + build.stderr)
+
     def test_launcher_alone_starts_the_built_app(self):
-        build = subprocess.run([sys.executable, str(ROOT / "tools" / "build_pyz.py")], capture_output=True, text=True, timeout=120)
-        self.assertEqual(build.returncode, 0, build.stderr)
+        self.build()
         self.assertTrue(LAUNCHER.is_file())
         shutil.copyfile(LAUNCHER, self.install_dir / "eval-coach.cmd")
         self.assertEqual(["eval-coach.cmd"], [p.name for p in self.install_dir.iterdir()])
+        self.run_launcher(f'"{CMD_EXE}" /d /c ""{self.install_dir / "eval-coach.cmd"}""')
+
+    @unittest.skipUnless(shutil.which("go"), "Go is needed to build eval-coach.exe")
+    def test_exe_alone_starts_the_built_app(self):
+        self.build(require_exe=True)
+        self.assertTrue(EXE.is_file())
+        shutil.copyfile(EXE, self.install_dir / "eval-coach.exe")
+        self.assertEqual(["eval-coach.exe"], [p.name for p in self.install_dir.iterdir()])
+        self.run_launcher(f'"{self.install_dir / "eval-coach.exe"}"', encoding="utf-8")
+
+    def run_launcher(self, command, encoding="mbcs"):
 
         browser_marker = self.work / "browser-opened.txt"
         fake_browser = self.work / "fake-browser.cmd"
@@ -84,7 +100,6 @@ class LauncherStartsTheRealApp(unittest.TestCase):
             "TMP": str(self.temp),
             "BROWSER": str(fake_browser),
         }
-        command = f'"{CMD_EXE}" /d /c ""{self.install_dir / "eval-coach.cmd"}""'
         log_path = self.work / "setup-output.txt"
         with open(log_path, "wb") as log:
             proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, env=env, cwd=str(self.work),
@@ -113,8 +128,8 @@ class LauncherStartsTheRealApp(unittest.TestCase):
                 subprocess.run([os.path.join(SYSTEM_ROOT, "System32", "taskkill.exe"), "/T", "/F", "/PID", str(proc.pid)],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 proc.wait(20)
-        self.assertEqual(proc.returncode, 0, log_path.read_bytes().decode("mbcs", errors="replace"))
-        output = log_path.read_bytes().decode("mbcs", errors="replace")
+        self.assertEqual(proc.returncode, 0, log_path.read_bytes().decode(encoding, errors="replace"))
+        output = log_path.read_bytes().decode(encoding, errors="replace")
         self.assertIn("Starting eval-coach", output)
         # The launcher only ever invoked the stand-in browser, so no real browser opened.
         self.assertTrue(browser_marker.is_file(), "the app did not request a browser")
@@ -125,7 +140,7 @@ class LauncherStartsTheRealApp(unittest.TestCase):
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
             if proc.poll() is not None:
-                self.fail(f"eval-coach.cmd exited early with code {proc.returncode}")
+                self.fail(f"the launcher exited early with code {proc.returncode}")
             if marker.is_file():
                 text = marker.read_text(encoding="mbcs", errors="replace").strip()
                 if text:

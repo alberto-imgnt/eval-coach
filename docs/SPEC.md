@@ -69,8 +69,9 @@ eval-coach/
 
     web/            static UI, no build step (reference.html is the printable one-page reference; js/theme.js applies the saved theme before first paint; js/part-steps.js holds Part 1's three step panels; js/criteria-steps.js holds Part 2's worksheet, test-file and reference panels)
   tests/            unittest
-  tools/build_pyz.py   builds dist/eval-coach.pyz with stdlib zipapp, then dist/eval-coach.cmd (packaging/launcher.cmd followed by the .pyz bytes), dist/eval-coach.command and dist/eval-coach-mac.zip (packaging/launcher.sh followed by the .pyz bytes, the zip keeping mode 0755); stamps the pins from packaging/runtime-manifest.json into both launchers
-  packaging/launcher.cmd   the Windows launcher: finds or installs Python, then runs the app from its own file; shipped as dist/eval-coach.cmd, the one file participants get
+  tools/build_pyz.py   builds dist/eval-coach.pyz with stdlib zipapp, then dist/eval-coach.exe (the Go stub in packaging/stub followed by the .pyz bytes; skipped with a message when Go is missing, `--require-exe` makes that an error), dist/eval-coach.cmd (packaging/launcher.cmd followed by the .pyz bytes), dist/eval-coach.command and dist/eval-coach-mac.zip (packaging/launcher.sh followed by the .pyz bytes, the zip keeping mode 0755); stamps the pins from packaging/runtime-manifest.json into the launchers
+  packaging/stub/      the Windows exe launcher (Go, standard library only): finds or installs Python, then runs the app from its own file; shipped as dist/eval-coach.exe, the primary Windows download (docs/SETUP.md "Stage 1 on Windows: the exe")
+  packaging/launcher.cmd   the Windows fallback launcher with the same behavior; shipped as dist/eval-coach.cmd
   packaging/launcher.sh    the Mac launcher, shipped as dist/eval-coach.command inside dist/eval-coach-mac.zip (see docs/SETUP.md "Mac: distribution and the launcher")
   packaging/runtime-manifest.json   every pinned Python and Node.js version, URL and SHA-256, for both platforms
   packaging/mac-start.txt   the text that goes with the Mac zip (first open, Gatekeeper, the Terminal fallback)

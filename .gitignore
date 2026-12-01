@@ -25,3 +25,7 @@ spikes/phase0-preflight/downloads/
 spikes/phase0-preflight/npm-cache/
 spikes/phase0-preflight/runtime/
 spikes/phase0-preflight/sandbox-home/
+
+# Go launcher build output
+packaging/stub/*.syso
+packaging/stub/*.exe

@@ -7,16 +7,16 @@ Lets a participant start eval-coach by double-clicking one file, with Python fou
 ## Requirements
 
 ### Requirement: One file starts the app
-Everything a participant needs to start eval-coach on Windows SHALL be in one file, `eval-coach.cmd`. Double-clicking it SHALL check for Python, then start the app and open it in the browser, with no other file beside it and no earlier step. The Mac equivalent is `eval-coach.command` (see `mac-launcher`). Source: this replaces the Phase 5 plan item "Build `eval-coach.zip` with exactly two files".
+Everything a participant needs to start eval-coach on Windows SHALL be in one file, `eval-coach.exe` (see `windows-exe-launcher`), with `eval-coach.cmd` kept as a fallback that behaves the same. Double-clicking either SHALL check for Python, then start the app and open it in the browser, with no other file beside it and no earlier step. The Mac equivalent is `eval-coach.command` (see `mac-launcher`). Source: this replaces the Phase 5 plan item "Build `eval-coach.zip` with exactly two files"; GitHub issue #28 adds the `.exe`.
 
 #### Scenario: Python is already installed
 - **GIVEN** the participant has a working Python 3.9 or later
-- **WHEN** the participant double-clicks `eval-coach.cmd`
+- **WHEN** the participant double-clicks `eval-coach.exe` or `eval-coach.cmd`
 - **THEN** the app starts and opens in the browser
 - **AND** the participant is not asked a question
 
 #### Scenario: The file is alone in its folder
-- **GIVEN** `eval-coach.cmd` is the only file in its folder
+- **GIVEN** `eval-coach.exe` or `eval-coach.cmd` is the only file in its folder
 - **WHEN** the participant double-clicks it
 - **THEN** the app starts
 
@@ -123,9 +123,9 @@ The launcher SHALL work when the folder holding the file, or the participant's p
 - **THEN** the app starts
 
 ### Requirement: Replacing the file updates the app
-Replacing `eval-coach.cmd` with a newer one SHALL be the whole update: the new file SHALL start the newer app, and the private Python and the participant's saved progress and files SHALL be left as they are.
+Replacing `eval-coach.exe` or `eval-coach.cmd` with a newer one SHALL be the whole update: the new file SHALL start the newer app, and the private Python and the participant's saved progress and files SHALL be left as they are.
 
 #### Scenario: Newer file, same computer
-- **GIVEN** the participant has run an earlier `eval-coach.cmd` and has progress saved
+- **GIVEN** the participant has run an earlier `eval-coach.exe` or `eval-coach.cmd` and has progress saved
 - **WHEN** they replace it with a newer one and double-click it
 - **THEN** the newer app starts and the saved progress is still there
