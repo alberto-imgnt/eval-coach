@@ -65,7 +65,8 @@ case "pure":
         echo "$0"
         exit 0
         """)
-    check(PythonSupport.probe(good, workFolder: folder) == good, "a working Python is found and reports its own path")
+    let probed = PythonSupport.probe(good, workFolder: folder)
+    check(probed == good, "a working Python is found and reports its own path: got \(String(describing: probed)), expected \(good)")
     let old = fakePython("python-old", body: "#!/bin/sh\nexit 1\n")
     check(PythonSupport.probe(old, workFolder: folder) == nil, "a Python older than 3.9 is refused")
     let noToken = fakePython("python-notoken", body: "#!/bin/sh\necho hello\necho \"$0\"\nexit 0\n")
