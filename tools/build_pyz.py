@@ -510,6 +510,29 @@ def _wait_until(test, seconds):
     return test()
 
 
+STAND_IN_WRAPPER = """#!/bin/sh
+# Stand-in for the app's Python: probes pass straight through; a real start first leaves stubborn
+# processes in this process group, then becomes the server.
+case "$1" in -c) exec "@REAL@" "$@" ;; esac
+/bin/sh -c 'trap "" INT TERM HUP; echo $$ >> "$EVAL_COACH_STAND_IN_PIDS"; while :; do sleep 1; done' &
+"@REAL@" -c 'import os, signal, time
+for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP): signal.signal(s, signal.SIG_IGN)
+open(os.environ["EVAL_COACH_STAND_IN_PIDS"], "a").write(str(os.getpid()) + "\\n")
+time.sleep(3600)' &
+exec "@REAL@" "$@"
+"""
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 def smoke_mac_app():
     """Level 3, on a Mac only: the app starts the server, opens once, quits cleanly, and cleans up after a force-quit.
 
@@ -589,6 +612,28 @@ def smoke_mac_app():
         print("Force-quit was cleaned up and the app starts again")
         os.kill(app.pid, signal.SIGTERM)
         app.wait(timeout=30)
+        # A stand-in for the AI window's process tree: stubborn programs in the server's own process group that
+        # ignore SIGINT, SIGTERM and SIGHUP. Quit and a force-quit must both end them.
+        wrapper = home / "stand-in-python.sh"
+        pids_file = home / "stand-in-pids.txt"
+        wrapper.write_text(STAND_IN_WRAPPER.replace("@REAL@", sys.executable), encoding="ascii")
+        wrapper.chmod(0o755)
+        env["EVAL_COACH_TEST_PYTHON"] = str(wrapper)
+        env["EVAL_COACH_STAND_IN_PIDS"] = str(pids_file)
+        for how in ("quit", "force-quit"):
+            pids_file.unlink(missing_ok=True)
+            app, base, token = start()
+            if not _wait_until(lambda: pids_file.is_file() and len(pids_file.read_text().split()) >= 2, 20):
+                print("FAIL: the stand-in processes did not start")
+                return 1
+            strays = [int(p) for p in pids_file.read_text().split()]
+            os.kill(app.pid, signal.SIGTERM if how == "quit" else signal.SIGKILL)
+            app.wait(30)
+            if not _wait_until(lambda: not any(_alive(p) for p in strays) and not _server_processes(marker), 20):
+                print(f"FAIL: after {how}, processes that ignore a polite stop were left running:",
+                      [p for p in strays if _alive(p)])
+                return 1
+            print(f"{how.capitalize()} ended stand-in processes that ignore SIGINT and SIGTERM")
         result['code'] = 0
         return 0
     except RuntimeError as err:

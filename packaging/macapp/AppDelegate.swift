@@ -237,7 +237,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func findOrInstallPython(work: URL) -> String? {
         if let forced = environment["EVAL_COACH_TEST_PYTHON"], !forced.isEmpty {
-            if let reported = PythonSupport.probe(forced, workFolder: work) { return reported }
+            // The hook names the program to run, so a stand-in wrapper stays in charge of the server it starts.
+            if PythonSupport.probe(forced, workFolder: work) != nil { return forced }
             fail(Messages.removed)
             return nil
         }
