@@ -1,0 +1,26 @@
+name: mac-zip
+
+# Manual only: builds the Mac zip (Eval Coach.app and eval-coach.command) so it can be downloaded for testing.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: build the Mac zip
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the launchers and check them (builds and starts Eval Coach.app)
+        run: python tools/build_pyz.py --smoke
+      - name: Check the zip holds the app
+        run: unzip -l dist/eval-coach-mac.zip | grep -q "Eval Coach.app/Contents/MacOS/eval-coach"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-coach-mac
+          path: dist/eval-coach-mac.zip
+          if-no-files-found: error
+          retention-days: 14
