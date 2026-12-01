@@ -1,4 +1,9 @@
-"""Build dist/eval-coach.pyz, dist/eval-coach.exe, dist/eval-coach.cmd, dist/eval-coach.command and dist/eval-coach-mac.zip.
+"""Build dist/eval-coach.pyz, dist/eval-coach.exe, dist/eval-coach.cmd, dist/eval-coach.command, dist/Eval Coach.app and dist/eval-coach-mac.zip.
+
+Eval Coach.app is built only on a Mac (swiftc for arm64 and x86_64, lipo, ad-hoc codesign) from packaging/macapp,
+with the .pyz inside; elsewhere a message says it was not built and the rest still builds. dist/eval-coach-mac.zip
+then holds the app and eval-coach.command (made with ditto so modes and the signature survive), or only the
+.command where the app cannot be built.
 
 dist/eval-coach.exe is the Go stub in packaging/stub followed by the .pyz bytes, and
 dist/eval-coach.cmd is packaging/launcher.cmd followed by the .pyz bytes: each is one file
@@ -26,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 import zipapp
@@ -41,6 +47,15 @@ MAC_LAUNCHER_SOURCE = ROOT / "packaging" / "launcher.sh"
 MAC_LAUNCHER_TARGET = ROOT / "dist" / "eval-coach.command"
 MAC_LAUNCHER_MARKER = b"# ===== eval-coach.pyz follows =====\n"
 MAC_ZIP_TARGET = ROOT / "dist" / "eval-coach-mac.zip"
+MACAPP_DIR = ROOT / "packaging" / "macapp"
+MAC_APP_TARGET = ROOT / "dist" / "Eval Coach.app"
+MAC_APP_NAME = "Eval Coach.app"
+MAC_APP_EXECUTABLE = "eval-coach"
+MAC_APP_SOURCES = ["Pins.swift", "Messages.swift", "PythonSupport.swift", "Installer.swift",
+                   "ServerController.swift", "AppDelegate.swift", "main.swift"]
+MAC_APP_RESOURCES = ["AppIcon.icns", "guard.sh"]
+MAC_APP_ARCHS = ("arm64", "x86_64")
+MAC_APP_MINIMUM = "13.0"
 MANIFEST = ROOT / "packaging" / "runtime-manifest.json"
 STUB_DIR = ROOT / "packaging" / "stub"
 EXE_TARGET = ROOT / "dist" / "eval-coach.exe"
@@ -102,6 +117,122 @@ def stamp_sh(script_bytes, manifest):
     for name, value in values.items():
         script = _stamp(script, r'^({name}=")(.*?)(")(?=$)', value, name)
     return script.encode("ascii")
+
+
+def app_version():
+    match = re.search(r'^__version__ = "(\d+)\.(\d+)\.(\d+)"', INIT_FILE.read_text(encoding="utf-8"), re.M)
+    if not match:
+        raise ValueError("app/eval_coach/__init__.py must set __version__ as major.minor.patch")
+    return ".".join(match.groups())
+
+
+def stamp_swift(source_bytes, manifest):
+    """Pins.swift with its Python pins taken from the manifest."""
+    python = manifest["mac"]["python"]
+    script = source_bytes.decode("ascii")
+    values = {"pythonVersion": python["version"]}
+    for chip, prefix in (("arm64", "arm64"), ("x86_64", "x64")):
+        values[prefix + "URL"] = python[chip]["url"]
+        values[prefix + "SHA256"] = python[chip]["sha256"]
+        values[prefix + "Bytes"] = str(python[chip]["download_bytes"])
+    for name, value in values.items():
+        script = _stamp(script, r'^(    static let {name} = ")(.*?)(")(?=$)', value, name)
+    return script.encode("ascii")
+
+
+def stamp_plist(plist_bytes, version):
+    """Info.plist with the app version in both version keys."""
+    text = plist_bytes.decode("utf-8")
+    for key in ("CFBundleShortVersionString", "CFBundleVersion"):
+        text, count = re.subn(r"(<key>" + key + r"</key>\s*<string>)[^<]*(</string>)",
+                              lambda m: m.group(1) + version + m.group(2), text)
+        if count != 1:
+            raise ValueError(f"Info.plist must set {key} exactly once")
+    return text.encode("utf-8")
+
+
+def mac_app_unavailable():
+    """Why the Mac app cannot be built here, or None when it can."""
+    if sys.platform != "darwin":
+        return "this is not a Mac"
+    missing = [tool for tool in ("swiftc", "lipo", "codesign", "ditto") if shutil.which(tool) is None]
+    if missing:
+        return "these tools are missing: " + ", ".join(missing)
+    return None
+
+
+def _run(command, **kwargs):
+    result = subprocess.run(command, capture_output=True, text=True, timeout=900, **kwargs)
+    if result.returncode != 0:
+        raise RuntimeError(f"{command[0]} failed: " + (result.stderr or result.stdout).strip())
+    return result
+
+
+def build_mac_app(pyz_bytes, manifest, target=MAC_APP_TARGET):
+    """Build, assemble and ad-hoc sign Eval Coach.app (a program for both chips with the app archive inside)."""
+    with tempfile.TemporaryDirectory(prefix="eval-coach-macapp-") as folder:
+        work = Path(folder)
+        sources = []
+        for name in MAC_APP_SOURCES:
+            data = (MACAPP_DIR / name).read_bytes()
+            if name == "Pins.swift":
+                data = stamp_swift(data, manifest)
+            (work / name).write_bytes(data)
+            sources.append(str(work / name))
+        slices = []
+        for arch in MAC_APP_ARCHS:
+            output = work / ("slice-" + arch)
+            _run(["swiftc", "-O", "-target", f"{arch}-apple-macos{MAC_APP_MINIMUM}", "-o", str(output)] + sources)
+            slices.append(str(output))
+        if target.exists():
+            shutil.rmtree(target)
+        contents = target / "Contents"
+        (contents / "MacOS").mkdir(parents=True)
+        (contents / "Resources").mkdir()
+        _run(["lipo", "-create", "-output", str(contents / "MacOS" / MAC_APP_EXECUTABLE)] + slices)
+        (contents / "Info.plist").write_bytes(stamp_plist((MACAPP_DIR / "Info.plist").read_bytes(), app_version()))
+        (contents / "Resources" / "eval-coach.pyz").write_bytes(pyz_bytes)
+        for name in MAC_APP_RESOURCES:
+            shutil.copyfile(MACAPP_DIR / name, contents / "Resources" / name)
+        (contents / "Resources" / "guard.sh").chmod(0o755)
+        (contents / "MacOS" / MAC_APP_EXECUTABLE).chmod(0o755)
+        _run(["codesign", "--force", "--sign", "-", "--deep", str(target)])
+        _run(["codesign", "--verify", "--deep", "--strict", str(target)])
+    return target
+
+
+def build_mac_zip_with_app(command_bytes, app, target=MAC_ZIP_TARGET):
+    """A zip, made with ditto so modes and the signature survive, that holds the app and eval-coach.command."""
+    with tempfile.TemporaryDirectory(prefix="eval-coach-zip-") as folder:
+        stage = Path(folder)
+        subprocess.run(["ditto", str(app), str(stage / MAC_APP_NAME)], check=True, timeout=300)
+        command = stage / "eval-coach.command"
+        command.write_bytes(command_bytes)
+        command.chmod(0o755)
+        target.unlink(missing_ok=True)
+        _run(["ditto", "-c", "-k", "--sequesterRsrc", str(stage), str(target)])
+    # Never publish a zip whose unpacked app does not verify.
+    with tempfile.TemporaryDirectory(prefix="eval-coach-unzip-") as folder:
+        _run(["unzip", "-q", str(target), "-d", folder])
+        _run(["codesign", "--verify", "--deep", "--strict", str(Path(folder) / MAC_APP_NAME)])
+        if not os.access(Path(folder) / MAC_APP_NAME / "Contents" / "MacOS" / MAC_APP_EXECUTABLE, os.X_OK):
+            raise RuntimeError("the app lost its executable bit in the zip")
+        if not os.access(Path(folder) / "eval-coach.command", os.X_OK):
+            raise RuntimeError("eval-coach.command lost its executable bit in the zip")
+
+
+def build_mac_package(pyz, manifest):
+    """The Mac zip: with the app where this Mac can build it, otherwise only eval-coach.command (with a message)."""
+    command = MAC_LAUNCHER_TARGET.read_bytes()
+    reason = mac_app_unavailable()
+    if reason is not None:
+        shutil.rmtree(MAC_APP_TARGET, ignore_errors=True)
+        print(f"Skipped: {MAC_APP_NAME} was not built because {reason} (the other files were).")
+        build_mac_zip(command)
+        return False
+    app = build_mac_app(pyz, manifest)
+    build_mac_zip_with_app(command, app)
+    return True
 
 
 def build_mac_zip(command_bytes, target=MAC_ZIP_TARGET):
@@ -188,7 +319,7 @@ def build(require_exe=False):
     LAUNCHER_TARGET.write_bytes(assemble_launcher(stamp_cmd(LAUNCHER_SOURCE.read_bytes(), manifest), pyz))
     MAC_LAUNCHER_TARGET.write_bytes(
         assemble_mac_launcher(stamp_sh(MAC_LAUNCHER_SOURCE.read_bytes(), manifest), pyz))
-    build_mac_zip(MAC_LAUNCHER_TARGET.read_bytes())
+    build_mac_package(pyz, manifest)
     build_exe(pyz, manifest, require_exe)
     return TARGET
 
@@ -308,14 +439,183 @@ def check_mac_files():
         problems.append("the Mac launcher script has CR characters")
     with zipfile.ZipFile(MAC_ZIP_TARGET) as bundle:
         names = bundle.namelist()
-        if names != ["eval-coach.command"]:
-            problems.append(f"the Mac zip holds {names}, not only eval-coach.command")
+        app_entries = [n for n in names if n.startswith(MAC_APP_NAME + "/")]
+        if names != ["eval-coach.command"] and not app_entries:
+            problems.append(f"the Mac zip holds {names}, not eval-coach.command or the app with it")
+        if "eval-coach.command" not in names:
+            problems.append("the Mac zip does not hold eval-coach.command")
         else:
-            mode = (bundle.getinfo(names[0]).external_attr >> 16) & 0o777
+            mode = (bundle.getinfo("eval-coach.command").external_attr >> 16) & 0o777
             if mode != 0o755:
                 problems.append(f"eval-coach.command has mode {oct(mode)} in the zip, not 0o755")
-            if bundle.read(names[0]) != data:
+            if bundle.read("eval-coach.command") != data:
                 problems.append("the zip does not hold the built eval-coach.command")
+        if app_entries:
+            expected = {f"{MAC_APP_NAME}/Contents/Info.plist", f"{MAC_APP_NAME}/Contents/MacOS/{MAC_APP_EXECUTABLE}",
+                        f"{MAC_APP_NAME}/Contents/Resources/eval-coach.pyz",
+                        f"{MAC_APP_NAME}/Contents/Resources/guard.sh"}
+            missing = sorted(expected - set(names))
+            if missing:
+                problems.append(f"the app in the Mac zip lacks {missing}")
+    for problem in problems:
+        print("FAIL:", problem)
+    return 0 if not problems else 1
+
+
+def run_quiet(command, **kwargs):
+    return subprocess.run(command, capture_output=True, text=True, timeout=120, **kwargs)
+
+
+def check_mac_app():
+    """Level 2, on a Mac only: the signature, both chips in the program, and the zip unpacked with the system tool."""
+    if not MAC_APP_TARGET.is_dir():
+        print("Skipped: Eval Coach.app was not built, so its signature and chips were not checked.")
+        return 0
+    problems = []
+    program = MAC_APP_TARGET / "Contents" / "MacOS" / MAC_APP_EXECUTABLE
+    archs = run_quiet(["lipo", "-archs", str(program)]).stdout.split()
+    if sorted(archs) != sorted(MAC_APP_ARCHS):
+        problems.append(f"the app program holds {archs}, not {list(MAC_APP_ARCHS)}")
+    verified = run_quiet(["codesign", "--verify", "--deep", "--strict", str(MAC_APP_TARGET)])
+    if verified.returncode != 0:
+        problems.append("codesign does not verify the app: " + verified.stderr.strip())
+    with tempfile.TemporaryDirectory(prefix="eval-coach-unzip-") as folder:
+        unzipped = run_quiet(["unzip", "-q", str(MAC_ZIP_TARGET), "-d", folder])
+        if unzipped.returncode != 0:
+            problems.append("unzip could not unpack the Mac zip")
+        else:
+            app = Path(folder) / MAC_APP_NAME
+            if not os.access(app / "Contents" / "MacOS" / MAC_APP_EXECUTABLE, os.X_OK):
+                problems.append("the app program is not executable after unzip")
+            if run_quiet(["codesign", "--verify", "--deep", "--strict", str(app)]).returncode != 0:
+                problems.append("the signature does not verify after unzip")
+            if not os.access(Path(folder) / "eval-coach.command", os.X_OK):
+                problems.append("eval-coach.command is not executable after unzip")
+    for problem in problems:
+        print("FAIL:", problem)
+    return 0 if not problems else 1
+
+
+def _server_processes(marker):
+    listing = run_quiet(["ps", "-axo", "pid=,command="]).stdout.splitlines()
+    return [int(line.split(None, 1)[0]) for line in listing if marker in line and "--no-browser" in line]
+
+
+def _wait_until(test, seconds):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if test():
+            return True
+        time.sleep(0.2)
+    return test()
+
+
+def smoke_mac_app():
+    """Level 3, on a Mac only: the app starts the server, opens once, quits cleanly, and cleans up after a force-quit.
+
+    The app runs against this Python and a throwaway home. The hooks change where things live, never a hash."""
+    if not MAC_APP_TARGET.is_dir():
+        print("Skipped: Eval Coach.app was not built, so it was not started.")
+        return 0
+    program = str(MAC_APP_TARGET / "Contents" / "MacOS" / MAC_APP_EXECUTABLE)
+    marker = str(MAC_APP_TARGET / "Contents" / "Resources" / "eval-coach.pyz")
+    home = Path(tempfile.mkdtemp(prefix="eval-coach-app-smoke-"))
+    url_file = home / "url.txt"
+    env = {**os.environ, "HOME": str(home), "EVAL_COACH_TEST_PYTHON": sys.executable,
+           "EVAL_COACH_TEST_URL_FILE": str(url_file), "EVAL_COACH_TEST_NO_BROWSER": "1"}
+    apps = []
+
+    def start():
+        url_file.unlink(missing_ok=True)
+        app = subprocess.Popen([program], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        apps.append(app)
+        if not _wait_until(url_file.is_file, 60):
+            raise RuntimeError("the app did not write the server address")
+        url = url_file.read_text(encoding="utf-8")
+        match = re.match(r"(http://127\.0\.0\.1:\d+)/\?t=(\S+)", url)
+        if not match:
+            raise RuntimeError("the app wrote an address that is not the server's")
+        return app, match.group(1), match.group(2)
+
+    try:
+        app, base, token = start()
+        status, page = _request(base + "/")
+        if status != 200:
+            print("FAIL: the app's server did not serve the page")
+            return 1
+        print("App started the server:", base)
+
+        second = subprocess.Popen([program], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        apps.append(second)
+        try:
+            second.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            print("FAIL: a second open of the app did not hand over to the first")
+            return 1
+        if len(_server_processes(marker)) != 1:
+            print("FAIL: a second open started a second server")
+            return 1
+        print("A second open started no second server")
+
+        os.kill(app.pid, signal.SIGTERM)  # the same road as Command-Q
+        try:
+            app.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            print("FAIL: the app did not quit")
+            return 1
+        if not _wait_until(lambda: not _server_processes(marker), 10):
+            print("FAIL: the server was left running after Quit")
+            return 1
+        print("Quit left no server running")
+
+        app, base, token = start()
+        status, _ = _request(base + "/api/quit", "POST", token, {})
+        try:
+            app.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            print("FAIL: the app did not quit after the page's Quit")
+            return 1
+        print("Quit from the page ended the app")
+
+        app, base, token = start()
+        os.kill(app.pid, signal.SIGKILL)
+        if not _wait_until(lambda: not _server_processes(marker), 15):
+            print("FAIL: the guard did not stop the server after a force-quit")
+            return 1
+        app, base, token = start()
+        print("Force-quit was cleaned up and the app starts again")
+        os.kill(app.pid, signal.SIGTERM)
+        app.wait(timeout=30)
+        return 0
+    except RuntimeError as err:
+        print("FAIL:", err)
+        return 1
+    finally:
+        for app in apps:
+            if app.poll() is None:
+                app.kill()
+        for pid in _server_processes(marker):
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except OSError:
+                pass
+        shutil.rmtree(home, ignore_errors=True)
+
+
+def check_mac_app_sources():
+    """Level 1, anywhere: the app's source files, its stamped pins and its plist keys."""
+    problems = []
+    for name in MAC_APP_SOURCES + MAC_APP_RESOURCES + ["Info.plist"]:
+        if not (MACAPP_DIR / name).is_file():
+            problems.append(f"packaging/macapp/{name} is missing")
+    if not problems:
+        pins = (MACAPP_DIR / "Pins.swift").read_bytes()
+        if stamp_swift(pins, load_manifest()) != pins:
+            problems.append("packaging/macapp/Pins.swift does not match packaging/runtime-manifest.json")
+        try:
+            stamp_plist((MACAPP_DIR / "Info.plist").read_bytes(), app_version())
+        except ValueError as err:
+            problems.append(str(err))
     for problem in problems:
         print("FAIL:", problem)
     return 0 if not problems else 1
@@ -346,16 +646,22 @@ def main():
     for built in (EXE_TARGET, LAUNCHER_TARGET, MAC_LAUNCHER_TARGET, MAC_ZIP_TARGET):
         if built.is_file():
             print("Built", built, built.stat().st_size, "bytes")
+    if MAC_APP_TARGET.is_dir():
+        print("Built", MAC_APP_TARGET)
     if args.smoke:
-        if check_mac_files() != 0:
+        if check_mac_files() != 0 or check_mac_app_sources() != 0:
             return 1
-        print("Mac launcher shape and zip checked")
+        print("Mac launcher shape, zip and app sources checked")
+        if check_mac_app() != 0:
+            return 1
         for archive, command in smoke_commands(args.python):
             print("Smoke check:", archive.name)
             if smoke(command, archive) != 0:
                 print("FAIL:", archive.name)
                 return 1
         print("Smoke checks passed:", ", ".join(path.name for path, _ in smoke_commands(args.python)))
+        if smoke_mac_app() != 0:
+            return 1
     return 0
 
 
