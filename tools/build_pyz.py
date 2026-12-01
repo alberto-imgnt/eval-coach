@@ -581,6 +581,7 @@ def smoke_mac_app():
 
         app, base, token = start()
         os.kill(app.pid, signal.SIGKILL)
+        app.wait(10)  # reap it: a zombie still looks alive to the guard, which a real parent (launchd) never leaves
         if not _wait_until(lambda: not _server_processes(marker), 15):
             print("FAIL: the guard did not stop the server after a force-quit")
             return 1
