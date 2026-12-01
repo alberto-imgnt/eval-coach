@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "change": "windows-exe-launcher",
+  "tree": "7529957722d78e121bed9a202ce0c6918f9392d6",
+  "excludes": [
+    "openspec"
+  ],
+  "head": "6cdffdb27db92f976f6312ad64ab22e1b028117c",
+  "checks": [
+    {
+      "name": "backend",
+      "command": "python -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2397,
+      "finished": "2026-12-01T15:43:07Z"
+    },
+    {
+      "name": "backend-embedded",
+      "command": "spikes\\phase0-preflight\\runtime\\python-embed-3.13.17-nopth\\python.exe -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2397,
+      "finished": "2026-12-01T15:54:18Z"
+    },
+    {
+      "name": "build",
+      "command": "python tools\\build_pyz.py --smoke",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-12-01T15:54:32Z"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import build_pyz  # noqa: E402
 from eval_coach import hostos  # noqa: E402
+from eval_coach import __version__  # noqa: E402
 
 MANIFEST = json.loads((ROOT / "packaging" / "runtime-manifest.json").read_text(encoding="utf-8"))
 
@@ -77,6 +78,44 @@ class TheAppAgreesWithTheManifest(unittest.TestCase):
     def test_the_mac_node_floor(self):
         major, minor = MANIFEST["mac"]["node"]["min_macos"].split(".")
         self.assertEqual(hostos.MAC_NODE_MIN_VERSION, (int(major), int(minor)))
+
+
+class TheExeStubAgreesWithTheManifest(unittest.TestCase):
+    def values(self):
+        python = MANIFEST["windows"]["python"]
+        return python["version"], python["sha256"], python["url"]
+
+    def test_the_stub_is_stamped_with_the_manifest_values(self):
+        flags = build_pyz.stub_ldflags(MANIFEST)
+        for name, value in zip(("pyVersion", "pySHA256", "pyURL"), self.values()):
+            self.assertIn(f"-X main.{name}={value}", flags)
+
+    def test_the_app_version_is_the_one_in_the_package(self):
+        self.assertEqual(build_pyz.app_version(), __version__)
+
+    def test_the_stub_source_holds_no_pin_of_its_own(self):
+        for source in (ROOT / "packaging" / "stub").glob("*.go"):
+            if source.name.endswith("_test.go"):
+                continue
+            text = source.read_text(encoding="utf-8")
+            for value in self.values()[1:]:
+                self.assertNotIn(value, text, source.name)
+
+    @unittest.skipUnless(build_pyz.EXE_TARGET.is_file(), "dist/eval-coach.exe is not built on this machine")
+    def test_a_built_exe_holds_the_stamped_values_and_the_app_archive(self):
+        data = build_pyz.EXE_TARGET.read_bytes()
+        for value in self.values():
+            self.assertTrue(value.encode("ascii") in data, value)
+        # The version information is a resource, stored as UTF-16 text.
+        self.assertTrue(f"{__version__}.0".encode("utf-16-le") in data)
+        self.assertTrue(data.startswith(b"MZ"))
+        self.assertTrue(data.endswith(build_pyz.TARGET.read_bytes()), "the app archive must be the end of the file")
+
+    def test_an_exe_is_refused_without_a_program_or_an_archive(self):
+        with self.assertRaises(ValueError):
+            build_pyz.assemble_exe(b"not a program", b"PK")
+        with self.assertRaises(ValueError):
+            build_pyz.assemble_exe(b"MZ", b"not an archive")
 
 
 class ManifestShape(unittest.TestCase):

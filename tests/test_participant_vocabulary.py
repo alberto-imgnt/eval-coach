@@ -345,5 +345,27 @@ class ModelChoiceWords(unittest.TestCase):
         self.assertIn("next time your AI starts", words["applies_next"])
 
 
+class WindowsLauncherWords(unittest.TestCase):
+    """The words in the Windows launcher's own messages (packaging/stub/messages.go) are plain too."""
+
+    def messages(self):
+        text = (ROOT / "packaging" / "stub" / "messages.go").read_text(encoding="utf-8")
+        found = re.findall(r"`([^`]*)`|\"((?:\\.|[^\"\\\n])*)\"", text)
+        return "\n".join(raw or quoted for raw, quoted in found)
+
+    def test_the_messages_are_found(self):
+        self.assertIn("Press any key to close this window.", self.messages())
+
+    def test_the_file_is_called_eval_coach_and_never_by_an_extension(self):
+        self.assertNotRegex(self.messages(), r"(?i)\.(exe|cmd|pyz|bat)\b")
+
+    def test_no_presenter_wording_and_no_one_to_contact(self):
+        self.assertNotRegex(self.messages().lower(),
+                            r"\b(contact|presenter|facilitator|room|handout|help ?desk|session)\b")
+
+    def test_no_bare_cli(self):
+        self.assertFalse(BARE_CLI.search(without_allowed(self.messages())))
+
+
 if __name__ == "__main__":
     unittest.main()
