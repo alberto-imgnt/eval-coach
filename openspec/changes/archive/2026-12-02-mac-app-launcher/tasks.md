@@ -35,6 +35,8 @@ Open Questions in design.md are tasks-neutral at their assumed defaults. If the 
 ## 6. Release check (needs a clean Mac of each chip)
 
 - [ ] 6.1 Record a manual check on one Apple Silicon and one Intel Mac, with the zip downloaded through a browser and Gatekeeper on: what the first open takes, declining the Python install downloads nothing, Quit and force-quit leave no process, a folder name with spaces and `&` works, replacing the app keeps progress and the private Python. Verify: the results are written in `openspec/changes/mac-app-launcher/verification.json` through `python tools\verify_receipt.py` or the archive notes, as earlier changes did.
+  - **Archive notes (2026-12-02), partly done and left unchecked on purpose.** Done on one Apple Silicon Mac (M4): `Eval Coach.app` from the `mac-zip` workflow artifact, opened by double-click from a thumb drive, worked; Quit left no leftover process; a full run of Part 1 (including "Start this step again") showed no errors. The red "Something went wrong" banner seen once could not be reproduced (issue #29). The CI runs on `macos-15` and `macos-15-intel` for the merge commit also passed the app smoke checks (start, second open, Quit, page Quit, force-quit).
+  - **Not done, follow-ups:** an Intel Mac; the zip downloaded through a browser with Gatekeeper on (the thumb drive skips the quarantine flag); declining the Python install (Python was already installed); a folder name with spaces and `&`; replacing the app keeps progress and the private Python.
 
 ## Workflow follow-up
 
