@@ -7,7 +7,7 @@ Lets a participant on a Mac start eval-coach by opening one file, with Python fo
 ## Requirements
 
 ### Requirement: One file starts the app on a Mac
-Everything a participant needs to start eval-coach on macOS SHALL be in one file, `eval-coach.command`, delivered inside `eval-coach-mac.zip`. Double-clicking it SHALL check for Python, then start the app and open it in the browser, with no other file beside it and no earlier step. Source: GitHub issue #7, mirroring `single-file-launcher`.
+`eval-coach.command` SHALL remain a complete way to start eval-coach on macOS and SHALL be the fallback to `Eval Coach.app` (`mac-app-launcher`), delivered beside it inside `eval-coach-mac.zip`. Double-clicking it SHALL check for Python, then start the app and open it in the browser, with no other file beside it and no earlier step. Source: GitHub issue #7, mirroring `single-file-launcher`; GitHub issue #29.
 
 #### Scenario: Python is already installed
 - **GIVEN** the participant has a working Python 3.9 or later
@@ -147,7 +147,7 @@ Replacing `eval-coach.command` with a newer one SHALL be the whole update: the n
 - **THEN** the newer app starts and the saved progress is still there
 
 ### Requirement: The Mac download is built, checked and kept in step with Windows
-The build SHALL produce `eval-coach.command` and `eval-coach-mac.zip` together with the Windows file, and its smoke check SHALL start the app from each launcher. The zip SHALL keep the executable bit on `eval-coach.command`. The launcher's pinned values SHALL come from one manifest that also lists the Mac Node pins.
+The build SHALL produce `eval-coach.command` and `eval-coach-mac.zip` together with the Windows file, and its smoke check SHALL start the app from each launcher. The zip SHALL keep the executable bit on `eval-coach.command`, and holds `Eval Coach.app` where the build runs on a Mac (`mac-app-launcher`). The launcher's pinned values SHALL come from one manifest that also lists the Mac Node pins.
 
 #### Scenario: Build output
 - **WHEN** the build runs

@@ -37,7 +37,7 @@ The AI window SHALL run the participant's AI in a real pseudo-terminal on macOS,
 - **THEN** it is started with a terminal name it knows, only for the tools listed for that purpose in the content files
 
 ### Requirement: New chat and Quit stop everything the app started
-On a Mac, "Open a new AI chat", "Start again", closing the app and Quit SHALL end the AI process and every process it started, and SHALL leave none running. Only one AI process runs at a time (AGENTS.md rule 4). If a process ignores a polite stop, the app SHALL force it to end after a short wait.
+On a Mac, "Open a new AI chat", "Start again", closing the app and Quit SHALL end the AI process and every process it started, and SHALL leave none running. Quitting `Eval Coach.app` from the Dock or with Command-Q SHALL do the same (`mac-app-launcher`). Only one AI process runs at a time (AGENTS.md rule 4). If a process ignores a polite stop, the app SHALL force it to end after a short wait.
 
 #### Scenario: New chat
 - **GIVEN** an AI is running with a child process
@@ -48,6 +48,11 @@ On a Mac, "Open a new AI chat", "Start again", closing the app and Quit SHALL en
 - **WHEN** the participant presses Quit
 - **THEN** the AI window process tree, any quiet background test and any install the app started are ended
 - **AND** the Terminal window that started the launcher can be closed without a warning about running processes
+
+#### Scenario: Quit from the Dock
+- **GIVEN** the app was started from `Eval Coach.app`
+- **WHEN** the participant quits it from the Dock or with Command-Q
+- **THEN** the AI window process tree, any quiet background test and any install the app started are ended
 
 #### Scenario: A process ignores the stop
 - **GIVEN** the AI does not end after a polite stop
