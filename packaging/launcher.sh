@@ -36,13 +36,33 @@ EC_LOCK_HELD=""
 EC_URL=""
 EC_SHA256=""
 EC_BYTES=""
+EC_TRAIL=""
 
 say() {
   printf '%s\n' "$1"
+  EC_TRAIL="$EC_TRAIL$1"$'\n'
 }
 
 blank() {
   printf '\n'
+}
+
+# Appends the text to logs/launcher.log in the storage folder, with the home
+# folder masked. Every step ignores failure, so the log never stops the launch.
+# Past about 256 KB the old file is set aside and a new one starts.
+log_to_file() {
+  local dir file size tilde='~' text="$1"
+  [ -n "${HOME:-}" ] || return 0
+  dir="${EC_HOME:-$HOME/.eval-coach}/logs"
+  file="$dir/launcher.log"
+  /bin/mkdir -p "$dir" >/dev/null 2>&1 || return 0
+  size="$(/usr/bin/wc -c <"$file" 2>/dev/null | /usr/bin/tr -d ' ')"
+  if [ "${size:-0}" -gt 262144 ] 2>/dev/null; then
+    /bin/mv -f "$file" "$file.old" >/dev/null 2>&1
+  fi
+  text="${text//"$HOME"/$tilde}"
+  printf '%s %s\n' "$(/bin/date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)" "$text" >>"$file" 2>/dev/null
+  return 0
 }
 
 hold() {
@@ -102,6 +122,7 @@ cleanup() {
 }
 
 stop_with() {
+  log_to_file "$EC_TRAIL"
   cleanup
   hold
   exit 1
@@ -580,6 +601,7 @@ main() {
   "$EC_PY" -B "$EC_PYZ" --python "$EC_PY" "$@"
   local rc=$?
   if [ "$rc" -ne 0 ]; then
+    log_to_file "the app stopped with exit code $rc"
     blank
     say "eval-coach stopped because of a problem (code $rc)."
     say "The lines above this message say what went wrong."

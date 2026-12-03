@@ -53,9 +53,9 @@ HOME_PENDING = "pending-lessons.json"  # course progress from before a project e
 # In the app's own folder, setup state: moved only by "Reset app configuration".
 HOME_SETUP_FILES = ("preflight.json", "app.json", "model-cache.json")
 HOME_SETUP_DIRS = ("cli-test", "cli-signin", "cli-install")
-# Kept by both resets: downloads and caches, the CLI recipe override, and the backup itself.
-HOME_KEPT = ("runtime", "npm-cache", "promptfoo", "promptfoo-work", "cli-recipes.json", "cli-models", BACKUP_NAME,
-             STAGING_NAME, OLD_NAME)
+# Kept by both resets: downloads and caches, the CLI recipe override, the diagnostic logs and the backup itself.
+HOME_KEPT = ("runtime", "npm-cache", "promptfoo", "promptfoo-work", "cli-recipes.json", "cli-models", "logs",
+             BACKUP_NAME, STAGING_NAME, OLD_NAME)
 # Deleted, never backed up.
 HOME_SEALED = "sealed"
 

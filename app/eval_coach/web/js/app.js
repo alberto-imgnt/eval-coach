@@ -1,6 +1,6 @@
 // Entry point: state, drafts, saving, rendering and step actions.
 
-import { ApiError, apiGet, apiGetState, apiPost, readTokenOnce } from './api.js';
+import { ApiError, apiGet, apiGetState, apiPost, logBrowserError, readTokenOnce } from './api.js';
 import { openAiWindowLesson } from './ai-window.js';
 import { celebrate, initChrome, resetDisplayChoices, syncCourseNav, updateReadProgress } from './chrome.js';
 import { confirmDialog } from './dialog.js';
@@ -13,7 +13,7 @@ import { unsavedTexts } from './part-steps.js';
 import { setMapText } from './markdown.js';
 import { aiTesting, firstWizardItem, nextWizardPage, renderPreflightTermFoot, renderPreflightTermHead, renderWizard, wizardIndex, wizardPageId, wizardPages, wizardUsesTerminal } from './preflight.js';
 import { renderSeries, skipDialogBody } from './series.js';
-import { renderDemoNotice, renderSettings, renderSetupBanner, resetDialogBody, restartDialogBody } from './settings.js';
+import { renderDemoNotice, renderSettings, renderSetupBanner, diagnosticsDialogBody, resetDialogBody, restartDialogBody } from './settings.js';
 import { createTerminal } from './terminal.js';
 import { renderFinished, renderNotices, renderStep, renderTermFoot, renderTermHead, renderTopbar } from './views.js';
 
@@ -64,8 +64,9 @@ const CONNECTION_NOTICE = 'The terminal connection dropped. Trying to reconnectâ
 
 let noticeId = 0;
 
-function reportError(err) {
+function reportError(err, cause) {
   if (app.quitting) return;
+  logBrowserError(cause === undefined ? err : cause, app.screen);
   let message;
   if (err instanceof ApiError) message = err.message;
   else if (typeof err === 'string') message = err;
@@ -427,6 +428,36 @@ const actions = {
     });
   },
 
+  exportDiagnostics() {
+    return act('help-export', async () => {
+      const { text } = app.state.settings;
+      const words = text.help;
+      const preview = await apiGet('/api/diagnostics/preview');
+      const ok = await confirmDialog({
+        title: words.preview_title,
+        body: diagnosticsDialogBody(words, preview),
+        confirmLabel: words.save_button,
+        cancelLabel: words.cancel_button,
+      });
+      if (!ok) return;
+      const res = await mutate('/api/diagnostics/export', { confirm: true });
+      app.local.set('help-result', { message: res.result.message });
+    });
+  },
+
+  openLogsFolder() {
+    return act('help-open', async () => {
+      await mutate('/api/diagnostics/open', {});
+      app.local.set('help-result', { message: app.state.settings.text.help.open_done });
+    });
+  },
+
+  setLogDetail(detail) {
+    return act('help-detail', async () => {
+      await mutate('/api/log/detail', { detail });
+    });
+  },
+
   backToSeries() {
     if (!app.state || !app.state.series) return;
     saver.flush();
@@ -444,6 +475,7 @@ const actions = {
 
   openSettings() {
     if (!app.state) return;
+    app.local.delete('help-result');
     saver.flush();
     if (app.screen !== 'settings') app.settingsFrom = app.screen;
     app.screen = 'settings';
@@ -1448,7 +1480,7 @@ function render() {
     maybeAutoStart(ctx);
   } catch (err) {
     console.error(err);
-    reportError('Something went wrong drawing this page.');
+    reportError('Something went wrong drawing this page.', err);
   }
 }
 

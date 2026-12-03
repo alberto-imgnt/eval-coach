@@ -13,11 +13,14 @@ model. The app decides from the files and from running the checker itself.
 """
 from __future__ import annotations
 
+import logging
 import re
 
-from . import gates, part_steps, project
+from . import diaglog, gates, part_steps, project
 from . import state as store
 from .attempts import TARGET_PERCENT, Attempts
+
+log = logging.getLogger(__name__)
 
 KNOWN_GOOD_ROUND = 1
 RUNS = 5
@@ -97,6 +100,7 @@ def _start_ai(engine, step, text, cwd, record):
     try:
         model = engine._ai_start(engine.progress["cli_command"], cwd, text["title"], step)
     except (ValueError, OSError) as exc:
+        diaglog.failure(log, "attempt.ai_start_failed", exc, step=step)
         raise part_steps._error("cli_start_failed", f"Your AI could not be started: {exc}") from exc
     engine._cli_step = step
     engine._sent = False
@@ -117,6 +121,7 @@ def _auto(engine, step, ready, launch):
     try:
         launch()
     except EngineError as exc:
+        diaglog.event(log, "attempt.ai_start_blocked", level=logging.WARNING, step=step, code=exc.code)
         engine._cli_blocked[step] = exc.message
 
 

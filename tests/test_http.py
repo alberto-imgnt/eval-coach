@@ -15,6 +15,7 @@ from unittest import mock
 import helpers
 from helpers import FakePty, wait_until
 
+from eval_coach import diaglog
 from eval_coach.engine import Engine
 from eval_coach.server import CSP, MAX_BODY, AppServer
 from eval_coach.terminal import TerminalManager
@@ -260,6 +261,149 @@ class Traversal(ServerCase):
         status, headers, _ = self.request("GET", "/js/app.js", token=False)
         self.assertEqual(status, 200)
         self.assertIn("javascript", headers["Content-Type"])
+
+
+class Diagnostics(ServerCase):
+    def setUp(self):
+        super().setUp()
+        self.log_path = diaglog.setup(self.tmp / "home")
+        self.addCleanup(diaglog.close)
+
+    def records(self):
+        return [json.loads(line) for line in self.log_path.read_text(encoding="utf-8").splitlines()]
+
+    def test_internal_error_response_is_unchanged_and_the_log_has_the_traceback(self):
+        self.setup_project()
+        with mock.patch.object(self.engine, "step_start", side_effect=RuntimeError("kaboom")):
+            status, body = self.post("/api/step/start", {"step": "generate"})
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], {"code": "internal",
+                                         "message": "The app hit an unexpected error: RuntimeError: kaboom"})
+        [rec] = [r for r in self.records() if r["event"] == "request.internal_error"]
+        self.assertEqual(rec["level"], "ERROR")
+        self.assertEqual(rec["attrs"]["route"], "/api/step/start")
+        self.assertTrue(rec["request_id"])
+        self.assertIn("RuntimeError: kaboom", rec["attrs"]["exception"])
+        self.assertTrue(any("RuntimeError" in line for line in rec["attrs"]["traceback"]))
+        self.assertNotIn(self.token, self.log_path.read_text(encoding="utf-8"))
+
+    def test_refusals_are_recorded_and_the_log_is_not_served(self):
+        self.setup_project()
+        self.post("/api/step/start", {"step": "build"})
+        refused = [r for r in self.records() if r["event"] == "request.refused"]
+        self.assertEqual(refused[-1]["attrs"]["code"], "step_locked")
+        for path in ("/logs/eval-coach.log", "/../logs/eval-coach.log", "/eval-coach.log"):
+            status, _, raw = self.request("GET", path, token=False)
+            self.assertEqual(status, 404, path)
+            self.assertNotIn(b"run_id", raw)
+
+
+class BrowserLog(ServerCase):
+    def setUp(self):
+        super().setUp()
+        self.log_path = diaglog.setup(self.tmp / "home")
+        self.addCleanup(diaglog.close)
+
+    def records(self, event="browser.error"):
+        lines = self.log_path.read_text(encoding="utf-8").splitlines()
+        return [r for r in map(json.loads, lines) if r["event"] == event]
+
+    def test_a_report_is_written_marked_as_from_the_browser(self):
+        status, body = self.post("/api/log/client", {"kind": "TypeError", "message": "x is undefined",
+                                                     "area": "settings", "stack": "a\nb", "extra": "ignored"})
+        self.assertEqual((status, body), (200, {"ok": True, "accepted": True}))
+        [rec] = self.records()
+        self.assertEqual(rec["attrs"], {"source": "browser", "kind": "TypeError", "message": "x is undefined",
+                                        "area": "settings", "stack": ["a", "b"]})
+
+    def test_missing_token_is_refused_and_writes_nothing(self):
+        status, _ = self.post("/api/log/client", {"message": "x"}, token=False)
+        self.assertEqual(status, 401)
+        self.assertEqual(self.records(), [])
+
+    def test_an_oversized_report_is_refused(self):
+        status, body = self.post("/api/log/client", {"message": "x" * 5000})
+        self.assertEqual(status, 413)
+        self.assertEqual(self.records(), [])
+
+    def test_a_burst_is_limited_and_noted_once(self):
+        for _ in range(30):
+            self.post("/api/log/client", {"message": "again"})
+        self.assertEqual(len(self.records()), 20)
+        self.assertEqual(len(self.records("browser.reports_dropped")), 1)
+
+    def test_text_shaped_like_a_record_stays_on_one_line(self):
+        self.post("/api/log/client", {"message": 'a\n{"event":"forged"}\r\x1b[0m'})
+        self.assertEqual(len(self.log_path.read_text(encoding="utf-8").splitlines()), len(self.records()))
+        self.assertEqual(self.records("forged"), [])
+
+    def test_the_token_and_the_user_folder_are_redacted(self):
+        self.post("/api/log/client", {"message": f"bad {self.token} in {Path.home()}"})
+        text = self.log_path.read_text(encoding="utf-8")
+        self.assertNotIn(self.token, text)
+        self.assertNotIn(str(Path.home()).replace("\\", "\\\\"), text)
+
+
+class SupportBundle(ServerCase):
+    def setUp(self):
+        super().setUp()
+        self.home = self.tmp / "home"
+        self.log_path = diaglog.setup(self.home)
+        self.addCleanup(diaglog.close)
+        self.downloads = self.tmp / "dl"
+        patcher = mock.patch("eval_coach.diagbundle.save_folder", return_value=self.downloads)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_preview_lists_files_and_saves_nothing(self):
+        status, _, raw = self.request("GET", "/api/diagnostics/preview")
+        body = json.loads(raw)
+        self.assertEqual(status, 200)
+        names = [f["name"] for f in body["files"]]
+        self.assertEqual(names[:2], ["environment.json", "steps-summary.json"])
+        self.assertIn("logs/eval-coach.log", names)
+        self.assertEqual(names[-1], "MANIFEST.txt")
+        self.assertFalse(self.downloads.exists())
+
+    def test_preview_needs_the_token(self):
+        status, _, _ = self.request("GET", "/api/diagnostics/preview", token=False)
+        self.assertEqual(status, 401)
+
+    def test_export_needs_confirmation_then_saves_a_zip(self):
+        status, body = self.post("/api/diagnostics/export", {})
+        self.assertEqual((status, body["error"]["code"]), (400, "confirm_required"))
+        self.assertFalse(self.downloads.exists())
+        status, body = self.post("/api/diagnostics/export", {"confirm": True})
+        self.assertEqual(status, 200, body)
+        saved = Path(body["result"]["path"])
+        self.assertEqual(saved.parent, self.downloads)
+        self.assertIn(str(saved), body["result"]["message"])
+        self.assertTrue(saved.is_file())
+
+    def test_open_uses_the_host_and_reports_a_failure_plainly(self):
+        with mock.patch("eval_coach.hostos.open_folder") as opened:
+            status, _ = self.post("/api/diagnostics/open", {})
+        self.assertEqual(status, 200)
+        opened.assert_called_once_with(self.home / "logs")
+        with mock.patch("eval_coach.hostos.open_folder", side_effect=OSError("no shell")):
+            status, body = self.post("/api/diagnostics/open", {})
+        self.assertEqual((status, body["error"]["code"]), (400, "open_failed"))
+
+    def test_log_detail_is_applied_remembered_and_reset(self):
+        import logging
+        root = logging.getLogger(diaglog.ROOT)
+        self.assertEqual(self.request("GET", "/api/state")[0], 200)
+        status, body = self.post("/api/log/detail", {"detail": "detailed"})
+        self.assertEqual(status, 200)
+        self.assertEqual(root.level, logging.DEBUG)
+        self.assertEqual(body["state"]["settings"]["log_detail"], "detailed")
+        self.assertEqual(self.post("/api/log/detail", {"detail": "loud"})[1]["error"]["code"], "bad_detail")
+        self.setup_project()
+        status, body = self.post("/api/reset/configuration", {"confirm": True})
+        self.assertEqual(status, 200, body)
+        self.assertEqual(root.level, logging.INFO)
+        self.assertEqual(body["state"]["settings"]["log_detail"], "normal")
+
 
 
 class Routes(ServerCase):

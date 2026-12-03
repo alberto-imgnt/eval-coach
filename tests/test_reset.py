@@ -225,6 +225,16 @@ class ProgressResetTests(ResetBase):
         self.assertTrue((self.home / "runtime" / "node.exe").exists())
         self.assertTrue(self.engine.get_state()["preflight"]["passed"])
 
+    def test_diagnostic_logs_are_kept_and_out_of_the_backup(self):
+        (self.home / "logs").mkdir()
+        (self.home / "logs" / "eval-coach.log").write_text("{}\n", encoding="utf-8")
+        self.reset_progress()
+        self.assertEqual((self.home / "logs" / "eval-coach.log").read_text(encoding="utf-8"), "{}\n")
+        self.assertFalse((self.backup() / "logs").exists())
+        self.reset_config()
+        self.assertEqual((self.home / "logs" / "eval-coach.log").read_text(encoding="utf-8"), "{}\n")
+        self.assertFalse((self.backup() / "logs").exists())
+
     def test_only_the_newest_backup_remains(self):
         self.reset_progress()
         (self.paths.check_py).write_text("second", encoding="utf-8")

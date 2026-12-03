@@ -103,6 +103,16 @@ def popen_flags(platform=None, new_group=True):
     return {"start_new_session": True} if new_group else {}
 
 
+def open_folder(path, platform=None):
+    """Show a folder in the system file browser. Raises OSError when it cannot be opened."""
+    if is_windows(platform):
+        os.startfile(str(path))  # noqa: S606 - a folder the app owns
+        return
+    command = "open" if is_mac(platform) else "xdg-open"
+    subprocess.Popen([command, str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     **popen_flags(platform, new_group=False))
+
+
 def kill_tree(proc, platform=None, wait_seconds=3.0):
     """End a process and everything it started. Never raises."""
     if is_windows(platform):

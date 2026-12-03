@@ -429,6 +429,7 @@ class World:
             self.skipped = set()  # Parts the participant skipped
             self.strict = False  # the Part gate; off until a test turns it on
             self.demo = {"available": True, "on": False}
+            self.log_detail = "normal"
             self.live_done = False
             if self.course_mode or scenario in ("setup", "preflight", "generate"):                self.current_index = 0
             else:
@@ -612,7 +613,7 @@ class World:
             "course_text": copy.deepcopy(mock_course.UI),
             "series": self.series_state(extra["course"]),
             "settings": {"text": copy.deepcopy(SETTINGS_TEXT), "backup_folder": BACKUP_FOLDER, "has_project": self.configured,
-                         "version": "0.1.0"},
+                         "version": "0.1.0", "log_detail": self.log_detail},
             "demo": dict(self.demo),
         }
 
@@ -728,6 +729,13 @@ class Handler(BaseHTTPRequestHandler):
                         code = getattr(exc, "code", "unknown_lesson")
                         self._json(400, {"ok": False, "error": {"code": code, "message": str(exc)}, "state": world.state()})
                 return
+            if parts.path == "/api/diagnostics/preview":
+                self._json(200, {"ok": True, "folder": "C:\\Users\\tester\\Downloads",
+                                 "files": [{"name": "environment.json", "size": 210},
+                                           {"name": "steps-summary.json", "size": 90},
+                                           {"name": "logs/eval-coach.log", "size": 4096},
+                                           {"name": "MANIFEST.txt", "size": 500}]})
+                return
             self._reject(404)
             return
         self._static(parts.path)
@@ -748,6 +756,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.headers.get("Content-Type") != "application/json" or body is None:
             self._json(400, {"ok": False, "error": {"code": "bad_request", "message": "Bad request."}, "state": None})
+            return
+        if parts.path == "/api/log/client":
+            self._json(200, {"ok": True, "accepted": True})
             return
         with world.lock:
             fail = world.fail_next.pop(parts.path, None)
@@ -835,6 +846,7 @@ class Handler(BaseHTTPRequestHandler):
             world.current_index = 0
             world.terminal.update(running=False, exit_code=None)
             if kind == "configuration":
+                world.log_detail = "normal"
                 world.configured = False
                 world.preflight = build_preflight(False, fresh=True)
                 world.setup.update({"project_path": "", "cli_command": "", "starter": "northwind"})
@@ -854,6 +866,17 @@ class Handler(BaseHTTPRequestHandler):
             world.demo["on"] = True
         elif path == "/api/demo/lock":
             world.demo["on"] = False
+        elif path == "/api/diagnostics/export":
+            if body.get("confirm") is not True:
+                raise MockError("confirm_required", SETTINGS_FULL["errors"]["confirm_required"])
+            saved = "C:\\Users\\tester\\Downloads\\eval-coach-diagnostics-test.zip"
+            return {"path": saved, "message": SETTINGS_FULL["help"]["saved"].format(path=saved)}
+        elif path == "/api/diagnostics/open":
+            pass
+        elif path == "/api/log/detail":
+            if body.get("detail") not in ("normal", "detailed"):
+                raise MockError("bad_detail", SETTINGS_FULL["errors"]["bad_detail"])
+            world.log_detail = body["detail"]
         elif path == "/api/preflight/check":
             world.preflight["ran_once"] = True
         elif path == "/api/preflight/install":

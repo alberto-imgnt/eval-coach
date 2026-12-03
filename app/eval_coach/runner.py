@@ -1,12 +1,16 @@
 """Runs check.py directly and turns its output into a RunResult."""
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import sys
+import time
 
-from . import hostos
+from . import diaglog, hostos
 from .parsers import CheckerOutputError, parse_checker_output
+
+log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 30
 RAW_LIMIT = 200_000
@@ -26,14 +30,19 @@ def run_checker(project, files, timeout=TIMEOUT_SECONDS, env=None):
     `env` is the CLI environment (PATH and npm/promptfoo variables); None uses this process's.
     """
     env = dict(env if env is not None else os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+    started = time.monotonic()
     try:
         proc = subprocess.run([sys.executable, "check.py"] + list(files), cwd=str(project),
                               timeout=timeout, capture_output=True, stdin=subprocess.DEVNULL,
                               env=env, **hostos.popen_flags(new_group=False))
     except subprocess.TimeoutExpired:
+        diaglog.event(log, "checker.run", exit_code=-1, outcome="timeout", seconds=round(time.monotonic() - started, 2))
         return _result(False, -1, f"check.py did not finish within {timeout} seconds.", "", [])
     except OSError as exc:
+        diaglog.failure(log, "checker.run_failed", exc)
         return _result(False, -1, f"check.py could not be started: {exc}", "", [])
+    diaglog.event(log, "checker.run", exit_code=proc.returncode, files=len(files),
+                  seconds=round(time.monotonic() - started, 2))
 
     out = proc.stdout.decode("utf-8", errors="replace")
     err = proc.stderr.decode("utf-8", errors="replace")
