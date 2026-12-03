@@ -424,7 +424,6 @@ declined() {
   say "  - start eval-coach again and answer Y to install the private copy, or"
   say "  - install Python 3.9 or later from python.org or your company's software"
   say "    portal, then start eval-coach again."
-  log_to_file "$EC_TRAIL"
   hold
   exit 0
 }
