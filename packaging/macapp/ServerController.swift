@@ -66,7 +66,7 @@ final class ServerController {
         posix_spawn_file_actions_adddup2(&actions, outputPipe[1], STDOUT_FILENO)
         posix_spawn_file_actions_addclose(&actions, outputPipe[0])
         posix_spawn_file_actions_addclose(&actions, outputPipe[1])
-        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, logFile.path, O_WRONLY | O_CREAT | O_TRUNC, 0o600)
+        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, logFile.path, O_WRONLY | O_CREAT | O_APPEND, 0o600)
         posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
 
         var attributes: posix_spawnattr_t? = nil

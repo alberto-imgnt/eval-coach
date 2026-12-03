@@ -186,6 +186,7 @@ echo(
 "%EC_PY%" -B "%EC_PYZ%" --python "%EC_PY%" %*
 set "EC_RC=%errorlevel%"
 if "%EC_RC%"=="0" exit /b 0
+call :logline "the app stopped with exit code %EC_RC%"
 
 echo(
 echo eval-coach stopped because of a problem (code %EC_RC%).
@@ -199,6 +200,7 @@ rem ---------------------------------------------------------------------------
 rem Declined.
 rem ---------------------------------------------------------------------------
 :declined
+call :logline "the install of the private Python was declined"
 if defined EC_WORK rmdir /s /q "%EC_WORK%" >nul 2>&1
 echo(
 echo Nothing was installed and nothing on this computer changed.
@@ -220,6 +222,7 @@ if "%EC_RC%"=="23" goto fail_disk_write
 goto fail_network
 
 :fail_network
+call :logline "download failed: network (download tool code %EC_RC%)"
 echo(
 echo Python could not be downloaded (download tool code %EC_RC%).
 echo This computer is probably offline, or the company network or a proxy is
@@ -233,6 +236,7 @@ echo      (Company Portal or Software Center), then start eval-coach again.
 goto stop
 
 :fail_timeout
+call :logline "download failed: timed out"
 echo(
 echo The Python download took too long and timed out. Nothing was installed.
 echo(
@@ -244,6 +248,7 @@ echo      start eval-coach again.
 goto stop
 
 :fail_hash
+call :logline "download failed: SHA-256 mismatch"
 del /f /q "%EC_ZIP%" >nul 2>&1
 echo(
 echo The downloaded Python file failed its safety check.
@@ -259,6 +264,7 @@ echo      (Company Portal or Software Center), then start eval-coach again.
 goto stop
 
 :fail_cannot_verify
+call :logline "download could not be verified"
 del /f /q "%EC_ZIP%" >nul 2>&1
 echo(
 echo The downloaded Python file could not be checked, so it was deleted and
@@ -272,6 +278,7 @@ echo      eval-coach again.
 goto stop
 
 :fail_extract
+call :logline "Python files could not be unpacked"
 rmdir /s /q "python.new" >nul 2>&1
 del /f /q "%EC_ZIP%" >nul 2>&1
 echo(
@@ -286,6 +293,7 @@ echo      eval-coach again.
 goto stop
 
 :fail_removed
+call :logline "a Python file disappeared or would not run"
 rmdir /s /q "python.new" >nul 2>&1
 del /f /q "%EC_ZIP%" >nul 2>&1
 echo(
@@ -301,6 +309,7 @@ echo      eval-coach again.
 goto stop
 
 :fail_replace
+call :logline "the old private Python could not be replaced"
 rmdir /s /q "python.new" >nul 2>&1
 del /f /q "%EC_ZIP%" >nul 2>&1
 echo(
@@ -312,6 +321,7 @@ echo What to do next: close every eval-coach window, then start eval-coach again
 goto stop
 
 :fail_disk_write
+call :logline "the Python download could not be saved"
 echo(
 echo The Python download could not be saved. The drive is probably full.
 echo Nothing was installed.
@@ -321,6 +331,7 @@ echo eval-coach again.
 goto stop
 
 :fail_disk
+call :logline "not enough free disk space (%EC_FREE_MB% MB)"
 echo Not enough free disk space. Python needs about 34 MB in total and this
 echo drive has only %EC_FREE_MB% MB free. Nothing was installed.
 echo(
@@ -329,6 +340,7 @@ echo eval-coach again.
 goto stop
 
 :fail_folder
+call :logline "a folder could not be created for the private Python"
 echo(
 echo This folder could not be created, so Python could not be installed:
 call :say EC_RUNTIME
@@ -340,6 +352,7 @@ echo eval-coach again.
 goto stop
 
 :fail_temp
+call :logline "a temporary folder could not be created"
 echo(
 echo eval-coach could not create a temporary folder here:
 call :say TEMP
@@ -349,6 +362,7 @@ echo again.
 goto stop
 
 :fail_tools
+call :logline "download tools (curl, tar, certutil) are missing"
 echo(
 echo This version of Windows does not include the download tools eval-coach
 echo needs (curl, tar and certutil). Nothing was installed.
@@ -364,6 +378,15 @@ exit /b 1
 rem ---------------------------------------------------------------------------
 rem Subroutines.
 rem ---------------------------------------------------------------------------
+
+:logline
+rem Appends one time-stamped line to logs\launcher.log in the storage folder.
+rem Every step ignores failure, so the log can never stop the launch. Past
+rem about 256 KB the old file is set aside and a new one starts.
+if not exist "%EC_HOME%\logs\" mkdir "%EC_HOME%\logs" >nul 2>&1
+if exist "%EC_HOME%\logs\launcher.log" for %%F in ("%EC_HOME%\logs\launcher.log") do if %%~zF gtr 262144 move /y "%EC_HOME%\logs\launcher.log" "%EC_HOME%\logs\launcher.log.old" >nul 2>&1
+>>"%EC_HOME%\logs\launcher.log" echo %DATE% %TIME% %~1 2>nul
+exit /b 0
 
 :hold
 rem Keeps a double-clicked window open so the message can be read.

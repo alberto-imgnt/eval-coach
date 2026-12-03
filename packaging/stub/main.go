@@ -37,6 +37,7 @@ type launcher struct {
 	download     downloadFunc
 	freeMB       func(dir string) (uint64, bool)
 	pause        time.Duration
+	logArgs      []string // the participant's arguments, which may name a different storage folder
 }
 
 func main() {
@@ -82,6 +83,7 @@ func (l *launcher) stop(work string, text string, args ...any) int {
 		os.RemoveAll(work)
 	}
 	l.say(text, args...)
+	l.logLine(l.logArgs, text, args...)
 	l.hold()
 	return 1
 }
@@ -100,6 +102,7 @@ func (l *launcher) privatePython() string {
 }
 
 func (l *launcher) main(args []string) int {
+	l.logArgs = args
 	setTitle("eval-coach setup")
 	if l.version == "" || l.sha256 == "" || l.url == "" {
 		return l.stop("", msgBuiltWrong)
@@ -136,6 +139,10 @@ func (l *launcher) start(py string, args []string) int {
 	l.say("%s", msgStarting)
 	cmd := exec.Command(py, append([]string{"-B", l.ownPath, "--python", py}, args...)...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	if logFile := l.openLog(args); logFile != nil {
+		defer logFile.Close()
+		cmd.Stderr = io.MultiWriter(os.Stderr, maskedWriter{l, logFile})
+	}
 
 	// Ctrl+C reaches the app too; this window waits for it instead of closing first.
 	interrupts := make(chan os.Signal, 4)
@@ -159,6 +166,7 @@ func (l *launcher) start(py string, args []string) int {
 		return 0
 	}
 	l.say(msgStopped, code)
+	l.logLine(args, "the app stopped with exit code %d", code)
 	l.hold()
 	return code
 }

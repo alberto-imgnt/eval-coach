@@ -8,6 +8,7 @@ and is dropped when the process stops. Any failure means the shipped fallback ID
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 import shutil
@@ -15,8 +16,11 @@ import threading
 import time
 from pathlib import Path
 
+from . import diaglog
 from . import state as store
 from .terminal import EXIT, OUTPUT, TerminalManager
+
+log = logging.getLogger(__name__)
 
 CHOICES = ("sonnet", "haiku")
 DEFAULT = "sonnet"
@@ -159,7 +163,8 @@ class Models:
                 if entry is not None and entry.get("keyword"):
                     self._id_for(command, data, preference, entry, env, can_discover)
                     return
-        except Exception:  # noqa: BLE001 - discovery must never reach the participant
+        except Exception as exc:  # noqa: BLE001 - discovery must never reach the participant
+            diaglog.failure(log, "models.ensure_failed", exc)
             return
 
     def prefetch(self, command, env=None, can_discover=None):
@@ -193,7 +198,9 @@ class Models:
     def _read_cache(self):
         try:
             data = store.read_json(self.cache_path)
-        except (FileNotFoundError, store.CorruptStateError, OSError):
+        except (FileNotFoundError, store.CorruptStateError, OSError) as exc:
+            if not isinstance(exc, FileNotFoundError):
+                diaglog.failure(log, "models.cache_unreadable", exc)
             return {}
         return data if isinstance(data, dict) else {}
 
@@ -213,8 +220,8 @@ class Models:
         cache[stem] = {"program": marker, "ids": merged}
         try:
             store.write_json_atomic(self.cache_path, cache)
-        except OSError:
-            pass  # a result that cannot be saved is found again next time
+        except OSError as exc:
+            diaglog.failure(log, "models.cache_not_saved", exc)  # found again next time
 
     # --- discovery ---------------------------------------------------------
 
@@ -230,7 +237,8 @@ class Models:
                 self._tried.add((self._key(command), marker, keyword))
             try:
                 text = self._read_list(command, data["discover"], env)
-            except Exception:  # noqa: BLE001 - any failure falls back to the shipped ID
+            except Exception as exc:  # noqa: BLE001 - any failure falls back to the shipped ID
+                diaglog.failure(log, "models.discover_failed", exc)
                 text = None
             if text is None:
                 return {}

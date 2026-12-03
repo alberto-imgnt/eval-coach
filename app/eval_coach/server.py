@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hmac
 import json
+import logging
 import mimetypes
 import secrets
 import socketserver
@@ -13,8 +14,11 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote
 
-from . import resources
+from . import diaglog, resources
 from .engine import EngineError
+
+log = logging.getLogger(__name__)
+browser_log = logging.getLogger("eval_coach.browser")
 
 HOST = "127.0.0.1"
 MAX_BODY = 2 * 1024 * 1024
@@ -74,13 +78,47 @@ _ROUTES = {
     "/api/part/skip": lambda e, b: e.part_skip(b.get("part"), b.get("confirm")),
     "/api/demo/unlock": lambda e, b: e.demo_unlock(b.get("password")),
     "/api/demo/lock": lambda e, b: e.demo_lock(),
+    "/api/diagnostics/export": lambda e, b: e.diagnostics_export(b.get("confirm")),
+    "/api/diagnostics/open": lambda e, b: e.diagnostics_open(),
+    "/api/log/detail": lambda e, b: e.set_log_detail(b.get("detail")),
 }
 
 _GET_ROUTES = {
     "/api/lesson": lambda e, p: e.lesson_view(p.get("id", [None])[0]),
     "/api/kit": lambda e, p: e.kit_file(p.get("ref", [None])[0]),
     "/api/review": lambda e, p: e.review_get(),
+    "/api/diagnostics/preview": lambda e, p: e.diagnostics_preview(),
 }
+
+CLIENT_LOG_PATH = "/api/log/client"
+CLIENT_LOG_MAX_BODY = 4 * 1024
+CLIENT_LOG_PER_MINUTE = 20
+# field -> longest text kept; anything else the page sends is ignored
+CLIENT_LOG_FIELDS = {"kind": 40, "message": 300, "area": 80, "stack": 1500}
+
+
+class ClientLogLimiter:
+    """At most `limit` accepted reports per interval; the first one dropped in an interval is noted in the log."""
+
+    def __init__(self, limit=CLIENT_LOG_PER_MINUTE, interval=60.0, clock=time.monotonic):
+        self.limit, self.interval, self.clock = limit, interval, clock
+        self._start = None
+        self._count = 0
+        self._noted = False
+        self._lock = threading.Lock()
+
+    def allow(self):
+        """Returns (accepted, first_drop)."""
+        with self._lock:
+            now = self.clock()
+            if self._start is None or now - self._start >= self.interval:
+                self._start, self._count, self._noted = now, 0, False
+            if self._count < self.limit:
+                self._count += 1
+                return True, False
+            first = not self._noted
+            self._noted = True
+            return False, first
 
 
 def _content_type(path):
@@ -170,6 +208,7 @@ class Handler(BaseHTTPRequestHandler):
     # --- GET ---------------------------------------------------------------
 
     def do_GET(self):
+        diaglog.new_request_id()
         if not self._host_origin_ok():
             return
         path, query = self._split_target()
@@ -197,9 +236,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self._send_json(200, dict({"ok": True}, **_GET_ROUTES[path](engine, params)))
         except EngineError as exc:
+            diaglog.event(log, "request.refused", route=path, code=exc.code)
             self._send_json(400, {"ok": False, "error": {"code": exc.code, "message": exc.message},
                                   "state": self._safe_state(None)})
         except Exception as exc:  # the contract promises a JSON answer
+            diaglog.failure(log, "request.internal_error", exc, level=logging.ERROR, route=path)
             self._send_json(400, {"ok": False,
                                   "error": {"code": "internal",
                                             "message": f"The app hit an unexpected error: {type(exc).__name__}: {exc}"},
@@ -279,14 +320,18 @@ class Handler(BaseHTTPRequestHandler):
     # --- POST --------------------------------------------------------------
 
     def do_POST(self):
+        diaglog.new_request_id()
         self._body_consumed = False
         if not self._host_origin_ok():
             return
         path, _ = self._split_target()
         if not self._token_ok(self.headers.get("X-Eval-Token", "")):
             return
-        body = self._read_json()
+        body = self._read_json(CLIENT_LOG_MAX_BODY if path == CLIENT_LOG_PATH else MAX_BODY)
         if body is None:
+            return
+        if path == CLIENT_LOG_PATH:
+            self._client_log(body)
             return
         if path == "/api/quit":
             self._quit()
@@ -298,16 +343,22 @@ class Handler(BaseHTTPRequestHandler):
         step = body.get("step") if isinstance(body.get("step"), str) else None
         part = body.get("part") if isinstance(body.get("part"), str) else None
         engine = self.server.engine
+        quiet = path.startswith("/api/terminal/") or path == "/api/preflight/test/poll"
         try:
             result = route(engine, body)
             payload = {"ok": True, "state": self._safe_state(step, part)}
             if result is not None:
                 payload["result"] = result
             self._send_json(200, payload)
+            if not quiet:
+                diaglog.event(log, "request.ok", route=path, step=step, part=part)
         except EngineError as exc:
+            diaglog.event(log, "request.refused", route=path, step=step, part=part, code=exc.code)
             self._send_json(400, {"ok": False, "error": {"code": exc.code, "message": exc.message},
                                   "state": self._safe_state(step, part)})
         except Exception as exc:  # the contract promises a JSON answer
+            diaglog.failure(log, "request.internal_error", exc, level=logging.ERROR, route=path, step=step,
+                            part=part)
             self._send_json(400, {"ok": False,
                                   "error": {"code": "internal",
                                             "message": f"The app hit an unexpected error: {type(exc).__name__}: {exc}"},
@@ -324,7 +375,24 @@ class Handler(BaseHTTPRequestHandler):
                 continue
         return engine.get_state(None)
 
-    def _read_json(self):
+    def _client_log(self, body):
+        """POST /api/log/client: one browser error into the diagnostic log, within the fixed fields and rate."""
+        accepted, first_drop = self.server.client_log_limiter.allow()
+        if first_drop:
+            diaglog.event(log, "browser.reports_dropped", level=logging.WARNING, source="browser",
+                          limit=self.server.client_log_limiter.limit)
+        if accepted:
+            attrs = {}
+            for field, limit in CLIENT_LOG_FIELDS.items():
+                value = body.get(field)
+                if isinstance(value, str) and value:
+                    attrs[field] = diaglog.clean(value, limit)
+            if "stack" in attrs:
+                attrs["stack"] = attrs["stack"].split("\\n")[:12]
+            diaglog.event(browser_log, "browser.error", level=logging.WARNING, source="browser", **attrs)
+        self._send_json(200, {"ok": True, "accepted": accepted})
+
+    def _read_json(self, max_body=MAX_BODY):
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if ctype != "application/json":
             self._reject(415, "bad_content_type", "Send JSON with Content-Type: application/json.")
@@ -334,8 +402,9 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(411, "length_required", "A Content-Length header is required.")
             return None
         length = int(raw_length)
-        if length > MAX_BODY:
-            self._reject(413, "too_large", "The request body is over the 2 MB limit.")
+        if length > max_body:
+            self._reject(413, "too_large", f"The request body is over the {max_body // 1024} KB limit."
+                         if max_body < 1024 * 1024 else "The request body is over the 2 MB limit.")
             return None
         raw = self.rfile.read(length)
         self._body_consumed = True
@@ -365,7 +434,9 @@ class AppServer(ThreadingHTTPServer):
     def __init__(self, engine, port=0, token=None, heartbeat=HEARTBEAT_SECONDS):
         self.engine = engine
         self.token = token or secrets.token_urlsafe(32)
+        diaglog.add_secret(self.token)
         self.heartbeat = heartbeat
+        self.client_log_limiter = ClientLogLimiter()
         self.stopping = threading.Event()
         super().__init__((HOST, port), Handler)
         self.port = self.server_address[1]
@@ -376,6 +447,7 @@ class AppServer(ThreadingHTTPServer):
         # A browser dropping a connection is routine; anything else stays visible.
         if isinstance(sys.exc_info()[1], OSError):
             return
+        diaglog.failure(log, "server.handler_error", sys.exc_info()[1], level=logging.ERROR)
         super().handle_error(request, client_address)
 
     def server_bind(self):

@@ -20,6 +20,25 @@
     "reset_intro": "Each reset asks you to confirm first. What it clears is moved to a backup folder, not deleted, except the answer key.",
     "version": "Version {version}"
   },
+  "help": {
+    "heading": "Help",
+    "intro": "If something goes wrong, you can save a diagnostic report. It lists what the app did and any errors, and it never includes your work. The report stays on your computer until you choose to share it. The app sends nothing.",
+    "export_button": "Export diagnostic report",
+    "open_button": "Open logs folder",
+    "open_done": "The logs folder is open.",
+    "detail_label": "How much to record",
+    "detail_normal": "Normal",
+    "detail_detailed": "Detailed",
+    "detail_hint": "Detailed records more about what the app does. Choose it only if you were asked to.",
+    "preview_title": "Save a diagnostic report?",
+    "preview_lead": "These files will go into one zip file. Nothing is saved until you confirm.",
+    "preview_folder": "It will be saved in: {folder}",
+    "preview_never": "It never includes your project files, prompts, test cases, answers, the answer key, your AI's settings or any password.",
+    "preview_size": "{size} bytes",
+    "save_button": "Save report",
+    "cancel_button": "Do not save",
+    "saved": "The report was saved: {path}. It stays on your computer until you share it."
+  },
   "demo": {
     "heading": "Demo access",
     "intro": "Opens every Part so any Part can be started. What you do while it is on is saved like any other work. It turns off by itself when the app closes.",
@@ -122,6 +141,10 @@
     "scaffold_failed": "The files were cleared and backed up, but the app could not set up the empty course folders: {error}. Open Settings and run setup again.",
     "restart_unavailable": "Nothing was changed. This step cannot be started again.",
     "restart_not_done": "Nothing was changed. Only a step you have finished can be started again.",
-    "restart_failed": "Nothing was changed. The step could not be started again: {error}."
+    "restart_failed": "Nothing was changed. The step could not be started again: {error}.",
+    "export_failed": "The report could not be saved: {error}. Check that your Downloads folder can be written to, then try again.",
+    "open_failed": "The logs folder could not be opened: {error}.",
+    "bad_detail": "Nothing was changed. Choose Normal or Detailed.",
+    "detail_failed": "The choice could not be saved: {error}."
   }
 }

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "change": "diagnostics-support-bundle",
+  "tree": "22301e357fc26b34a9237ae2387a8b0f00894bd0",
+  "excludes": [
+    "openspec"
+  ],
+  "head": "c403e938de4d45ef38a987f7c69cbf04b87de881",
+  "checks": [
+    {
+      "name": "interface",
+      "command": "node tests/frontend/.tmp/node_modules/@playwright/test/cli.js test --config tests/frontend/playwright.config.js",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-12-02T21:30:48Z"
+    },
+    {
+      "name": "build",
+      "command": "python tools\\build_pyz.py --smoke",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-12-02T21:31:18Z"
+    },
+    {
+      "name": "backend-embedded",
+      "command": "spikes\\phase0-preflight\\runtime\\python-embed-3.13.17-nopth\\python.exe -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2458,
+      "finished": "2026-12-02T21:56:40Z"
+    },
+    {
+      "name": "backend",
+      "command": "python -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2458,
+      "finished": "2026-12-02T22:09:30Z"
+    }
+  ]
+}

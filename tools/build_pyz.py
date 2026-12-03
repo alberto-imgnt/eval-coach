@@ -647,7 +647,7 @@ def smoke_mac_app():
         if result['code'] != 0:
             print('--- app output ---')
             print((home / 'app.log').read_text(errors='replace')[-3000:])
-            server_log = home / '.eval-coach' / 'run' / 'server.log'
+            server_log = home / '.eval-coach' / 'logs' / 'launcher.log'
             if server_log.is_file():
                 print('--- server output ---')
                 print(server_log.read_text(errors='replace')[-3000:])

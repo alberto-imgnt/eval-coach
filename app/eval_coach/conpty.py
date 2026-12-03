@@ -11,6 +11,7 @@ Public surface:
 from __future__ import annotations
 
 import ctypes
+import logging
 import os
 import shutil
 import subprocess
@@ -18,6 +19,10 @@ import sys
 import threading
 import time
 from ctypes import wintypes as w
+
+from . import diaglog
+
+log = logging.getLogger(__name__)
 
 HANDLE = w.HANDLE
 LPVOID = w.LPVOID
@@ -404,8 +409,8 @@ class ConPTY:
             if self._on_output is not None:
                 try:
                     self._on_output(data)
-                except Exception:
-                    pass  # a broken consumer must not stop the drain
+                except Exception as exc:  # a broken consumer must not stop the drain
+                    diaglog.failure(log, "terminal.consumer_failed", exc)
 
     def write(self, data):
         """Write all of data, or raise. Refused once closing has begun."""

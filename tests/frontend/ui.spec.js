@@ -3113,7 +3113,7 @@ test('Settings: one panel with the text size, setup and both resets in that orde
   const before = await statuses();
   await page.keyboard.press('Escape');
   await openSettings(page);
-  await expect(page.locator('.settings-group > h2')).toHaveText(['Text size', 'Setup', 'Reset']);
+  await expect(page.locator('.settings-group > h2')).toHaveText(['Text size', 'Setup', 'Help', 'Reset']);
   await expect(page.locator('#text-size-slider')).toBeVisible();
   await expect(page.locator('#pf-check-all')).toHaveCount(0);
   await expect(page.locator('#settings-setup-summary li')).toHaveCount(5);
@@ -3123,6 +3123,54 @@ test('Settings: one panel with the text size, setup and both resets in that orde
   await page.locator('.course-summary').click();
   expect(await statuses()).toEqual(before);
   expect(before.slice(1).every((s) => s === 'locked')).toBe(true);
+});
+
+test('Settings Help: the report is previewed first, cancelling saves nothing, confirming saves and says where', async ({ page, request }) => {
+  await openApp(page, request, 'generate');
+  await openSettings(page);
+  await expect(page.locator('#help-export')).toHaveText('Export diagnostic report');
+  await expect(page.locator('#help-open')).toHaveText('Open logs folder');
+  await page.locator('#help-export').click();
+  const dialog = page.locator('dialog.confirm[open]');
+  await expect(dialog.locator('h2')).toHaveText('Save a diagnostic report?');
+  await expect(dialog.locator('#diagnostics-files li')).toHaveText([
+    'environment.json (210 bytes)',
+    'steps-summary.json (90 bytes)',
+    'logs/eval-coach.log (4096 bytes)',
+    'MANIFEST.txt (500 bytes)',
+  ]);
+  await expect(dialog.locator('#diagnostics-never')).toContainText('never includes your project files');
+  await dialog.getByRole('button', { name: 'Do not save' }).click();
+  expect((await postsTo(request, '/api/diagnostics/export')).length).toBe(0);
+  await page.locator('#help-export').click();
+  await page.locator('dialog.confirm[open]').getByRole('button', { name: 'Save report' }).click();
+  await expect(page.locator('#help-result')).toContainText('eval-coach-diagnostics-test.zip');
+  expect((await postsTo(request, '/api/diagnostics/export'))[0].body).toEqual({ confirm: true });
+});
+
+test('Settings Help: open the logs folder, and choose how much to record', async ({ page, request }) => {
+  await openApp(page, request, 'generate');
+  await openSettings(page);
+  await page.locator('#help-open').click();
+  await expect(page.locator('#help-result')).toHaveText('The logs folder is open.');
+  expect((await postsTo(request, '/api/diagnostics/open')).length).toBe(1);
+  await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Detailed' }).click();
+  await expect.poll(async () => (await postsTo(request, '/api/log/detail')).length).toBe(1);
+  expect((await postsTo(request, '/api/log/detail'))[0].body).toEqual({ detail: 'detailed' });
+  await expect(page.getByRole('radio', { name: 'Detailed' })).toBeChecked();
+});
+
+test('Page errors are sent to the diagnostic log and the page shows what it always showed', async ({ page, request }) => {
+  await openApp(page, request, 'generate');
+  await page.evaluate(() => {
+    window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', { promise: Promise.resolve(), reason: new Error('boom from the page') }));
+  });
+  await expect.poll(async () => (await postsTo(request, '/api/log/client')).length).toBe(1);
+  const [sent] = await postsTo(request, '/api/log/client');
+  expect(sent.body.kind).toBe('Error');
+  expect(sent.body.message).toBe('boom from the page');
+  await expect(page.locator('.notice')).toContainText('Something went wrong on this page. Try again.');
 });
 
 test('Settings: leaving returns to the screen that was open, and opening it changes no progress or CLI', async ({ page, request }) => {

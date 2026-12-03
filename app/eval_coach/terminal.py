@@ -3,12 +3,16 @@ from __future__ import annotations
 
 import itertools
 import json
+import logging
 import os
 import threading
+import time
 from collections import deque
 from pathlib import Path
 
-from . import hostos, resources
+from . import diaglog, hostos, resources
+
+log = logging.getLogger(__name__)
 
 RING_BYTES = 2 * 1024 * 1024
 OUTPUT, EXIT = "output", "exit"
@@ -44,7 +48,8 @@ def _real_check(command, env=None):
 def _terminal_hints():
     try:
         return json.loads(resources.read_text("content/terminal-hints.json"))
-    except (resources.ResourceNotFound, ValueError):
+    except (resources.ResourceNotFound, ValueError) as exc:
+        diaglog.failure(log, "terminal.hints_unreadable", exc)
         return {}
 
 
@@ -67,12 +72,15 @@ def _with_terminal_hint(argv, env):
 
 
 class _Session:
-    __slots__ = ("id", "pty", "waiter")
+    __slots__ = ("id", "pty", "waiter", "program", "owner", "started")
 
     def __init__(self, session_id):
         self.id = session_id
         self.pty = None
         self.waiter = None
+        self.program = ""
+        self.owner = None
+        self.started = time.monotonic()
 
 
 class TerminalManager:
@@ -119,6 +127,9 @@ class TerminalManager:
             argv = list(command) if isinstance(command, (list, tuple)) else self._parse(command, env)
             env = _with_terminal_hint(argv, env)
             session = _Session(next(self._session_ids))
+            session.program = Path(str(argv[0])).stem if argv else ""
+            session.owner = owner
+            session.started = time.monotonic()
             with self._cond:
                 self._ring.clear()
                 self._ring_size = 0
@@ -131,11 +142,14 @@ class TerminalManager:
                 session.pty = self._pty_factory(
                     argv, cwd=cwd, env=env, cols=self._cols, rows=self._rows,
                     on_output=lambda data: self._on_output(session, data))
-            except BaseException:
+            except BaseException as exc:
+                diaglog.failure(log, "ai_window.start_failed", exc, level=logging.ERROR, window=session.id,
+                                program=session.program, owner=owner)
                 with self._cond:
                     self._running = False
                     self._session = None
                 raise
+            diaglog.event(log, "ai_window.start", window=session.id, program=session.program, owner=owner)
             session.waiter = threading.Thread(target=self._wait_loop, args=(session,), daemon=True)
             session.waiter.start()
 
@@ -174,6 +188,8 @@ class TerminalManager:
         session.pty.close()  # drains output, so the exit event comes last
         if code is None:
             code = getattr(session.pty, "exit_code", None)
+        diaglog.event(log, "ai_window.exit", window=session.id, program=session.program, owner=session.owner,
+                      exit_code=code, seconds=round(time.monotonic() - session.started, 1))
         with self._cond:
             if self._session is not session:
                 return
@@ -198,8 +214,8 @@ class TerminalManager:
             return
         try:
             pty.write(data)
-        except OSError:
-            pass  # the CLI exited between the check and the write
+        except OSError as exc:
+            diaglog.failure(log, "terminal.write_failed", exc)  # the CLI probably exited between the check and the write
 
     def type_line(self, text):
         pty = self._current_pty()
@@ -215,10 +231,16 @@ class TerminalManager:
         if pty is not None:
             try:
                 pty.resize(cols, rows)
-            except OSError:
-                pass
+            except OSError as exc:
+                diaglog.failure(log, "terminal.resize_failed", exc)
 
     # --- status ------------------------------------------------------------
+
+    @property
+    def window_id(self):
+        """The identifier the diagnostic log uses for the current (or last started) AI window."""
+        session = self._session
+        return session.id if session is not None else None
 
     @property
     def running(self):

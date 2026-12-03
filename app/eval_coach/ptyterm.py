@@ -12,6 +12,7 @@ The child starts in its own session and process group with the pty as its contro
 """
 from __future__ import annotations
 
+import logging
 import os
 import shlex
 import shutil
@@ -20,7 +21,9 @@ import sys
 import threading
 import time
 
-from . import hostos
+from . import diaglog, hostos
+
+log = logging.getLogger(__name__)
 
 # Output kept for read_new()/snapshot(); callers wanting everything use on_output.
 BUFFER_LIMIT = 4 * 1024 * 1024
@@ -168,8 +171,8 @@ class PosixPTY:
             if self._on_output is not None:
                 try:
                     self._on_output(data)
-                except Exception:
-                    pass  # a broken consumer must not stop the drain
+                except Exception as exc:  # a broken consumer must not stop the drain
+                    diaglog.failure(log, "terminal.consumer_failed", exc)
 
     def write(self, data):
         """Write all of data, or raise. Refused once closing has begun."""
@@ -229,7 +232,8 @@ class PosixPTY:
         try:
             out = subprocess.run([hostos.tool_path("ps"), "-ax", "-o", "pid=,ppid=,pgid="], stdout=subprocess.PIPE,
                                  stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=10).stdout
-        except (OSError, subprocess.SubprocessError):
+        except (OSError, subprocess.SubprocessError) as exc:
+            diaglog.failure(log, "terminal.process_table_failed", exc)
             return []
         rows = []
         for line in out.decode("utf-8", errors="replace").splitlines():

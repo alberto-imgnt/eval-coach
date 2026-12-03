@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "change": "diagnostics-logging",
+  "tree": "84769fb41231b62fe1119b808c116407da4a5c47",
+  "excludes": [
+    "openspec"
+  ],
+  "head": "c403e938de4d45ef38a987f7c69cbf04b87de881",
+  "checks": [
+    {
+      "name": "backend",
+      "command": "python -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2438,
+      "finished": "2026-12-02T19:24:19Z"
+    },
+    {
+      "name": "backend-embedded",
+      "command": "spikes\\phase0-preflight\\runtime\\python-embed-3.13.17-nopth\\python.exe -m unittest discover -s tests",
+      "exit_code": 0,
+      "tests": 2438,
+      "finished": "2026-12-02T19:37:12Z"
+    },
+    {
+      "name": "build",
+      "command": "python tools\\build_pyz.py --smoke",
+      "exit_code": 0,
+      "tests": null,
+      "finished": "2026-12-02T19:37:29Z"
+    }
+  ]
+}

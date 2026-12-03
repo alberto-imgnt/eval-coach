@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 import posixpath
 import re
@@ -13,16 +14,18 @@ import threading
 import time
 from pathlib import Path
 
-from . import attempt_steps, audit_steps, baseline, criteria_steps, demo_access, gates, import_checks, models, parsers, part_steps, project, promptfoo, resources, runner, scan
+from . import attempt_steps, audit_steps, baseline, criteria_steps, demo_access, diagbundle, diaglog, gates, import_checks, models, parsers, part_steps, project, promptfoo, resources, runner, scan
 from . import lessons as lesson_lib
 from . import reset as reset_lib
 from . import review as review_lib
 from . import state as store
-from . import __version__
+from . import __version__, hostos
+from . import preflight as preflight_module
 from .preflight import Preflight, PreflightError
 from .state import CorruptStateError
 
 STARTERS = ("northwind", "own")
+log = logging.getLogger(__name__)
 LIVE = store.OPTIONAL_STEP
 IMPORT_READ_CODES = ("missing_prompt_path", "missing_test_cases_path", "not_absolute", "file_not_found",
                      "not_a_file", "file_unreadable")
@@ -513,7 +516,8 @@ class Engine:
         """What the Settings panel needs: its words and where a reset would put the backup."""
         text = {key: value for key, value in self.settings_text.items() if key != "errors"}
         return {"text": text, "backup_folder": str(self.home / reset_lib.BACKUP_NAME),
-                "has_project": self.paths is not None, "version": __version__}
+                "has_project": self.paths is not None, "version": __version__,
+                "log_detail": diagbundle.load_detail(self.home)}
 
     def _preflight_view(self):
         view = self.preflight.view(self.paths, self._preflight_session())
@@ -1017,6 +1021,65 @@ class Engine:
         with self._lock:
             self._demo_on = False
 
+    # --- diagnostics -----------------------------------------------------------
+
+    def diagnostics_facts(self):
+        """What the support bundle may say about the app: versions, the chosen tool and model, step ids and statuses."""
+        facts = {}
+        with self._lock:
+            try:
+                exe = hostos.node_pin().exe_relative
+                if (self.home / "runtime" / "node").joinpath(*exe).is_file():
+                    facts["node"] = preflight_module.NODE_VERSION
+                command = self._ai_command()
+                if command:
+                    facts["tool"] = command
+                    facts["model"] = self.preflight.model_preference
+            except Exception as exc:  # optional facts
+                diaglog.failure(log, "diagnostics.facts_failed", exc)
+            steps = {}
+            if self.progress is not None:
+                for part in store.PARTS:
+                    try:
+                        steps[part.id] = [(s, self._status(s)) for s in self._steps(part)]
+                    except Exception as exc:  # one Part's summary is optional
+                        diaglog.failure(log, "diagnostics.steps_failed", exc, part=part.id)
+            facts["steps"] = steps
+        return facts
+
+    def diagnostics_preview(self):
+        """GET /api/diagnostics/preview: every file an export would save, with its size. Writes nothing."""
+        return diagbundle.preview(self.home, self.diagnostics_facts())
+
+    def diagnostics_export(self, confirm):
+        """POST /api/diagnostics/export: save the zip after the participant confirmed the preview."""
+        words = self.settings_text["help"]
+        if confirm is not True:
+            raise EngineError("confirm_required", self.settings_text["errors"]["confirm_required"])
+        try:
+            path = diagbundle.export(self.home, self.diagnostics_facts())
+        except diagbundle.BundleError as exc:
+            raise EngineError("export_failed", self.settings_text["errors"]["export_failed"].format(error=exc)) from exc
+        diaglog.event(log, "diagnostics.exported", file=diaglog.mask_path(path.name))
+        return {"path": str(path), "message": words["saved"].format(path=str(path))}
+
+    def diagnostics_open(self):
+        """POST /api/diagnostics/open: show the logs folder in the system file browser."""
+        try:
+            diagbundle.open_logs_folder(self.home)
+        except OSError as exc:
+            raise EngineError("open_failed", self.settings_text["errors"]["open_failed"].format(error=exc)) from exc
+
+    def set_log_detail(self, detail):
+        """POST /api/log/detail: remember the choice and apply it at once."""
+        if detail not in diagbundle.DETAILS:
+            raise EngineError("bad_detail", self.settings_text["errors"]["bad_detail"])
+        try:
+            diagbundle.save_detail(self.home, detail)
+        except OSError as exc:
+            raise EngineError("detail_failed", self.settings_text["errors"]["detail_failed"].format(error=exc)) from exc
+        diaglog.set_detail(detail)
+
     # --- resets --------------------------------------------------------------
 
     def reset_progress(self, confirm):
@@ -1067,6 +1130,7 @@ class Engine:
             if error is not None:
                 raise error
             message = words["done"].format(folder=str(backup)) if done else words["done_no_backup"]
+            diaglog.event(log, "app.reset", kind=kind, backed_up=bool(done))
             return {"kind": kind, "backup_folder": str(backup) if done else None, "message": message}
 
     # --- starting one step again ----------------------------------------------
@@ -1158,6 +1222,7 @@ class Engine:
             backup = self.home / reset_lib.BACKUP_NAME
             message = (words["done"].format(steps=steps, folder=str(backup)) if done
                        else words["done_no_backup"].format(steps=steps))
+            diaglog.event(log, "step.restarted", step=step, cleared=cleared, backed_up=bool(done))
             return {"steps": cleared, "backup_folder": str(backup) if done else None, "message": message}
 
     def _discard_pending(self):
@@ -1178,6 +1243,11 @@ class Engine:
         self._review_postponed = False
         self._warnings = []
         if configuration:
+            try:
+                diagbundle.save_detail(self.home, "normal")
+            except OSError:
+                pass
+            diaglog.set_detail("normal")
             if paths is not None:
                 reset_lib.prune_empty(paths.project, reset_lib.PROJECT_FOLDER_CONTENTS
                                       + (reset_lib.PROJECT_SKILLS_DIR, reset_lib.PROJECT_PART1_DIR,
@@ -1240,6 +1310,8 @@ class Engine:
                                                  can_discover=lambda: not self.terminal.running)
         target = list(self.terminal.argv_for(command, env)) + extra if extra else command
         self.terminal.start(target, str(cwd), label, env=env, owner=owner)
+        diaglog.event(log, "ai_window.model", window=getattr(self.terminal, "window_id", None), owner=owner,
+                      model=model_label, preference=self.preflight.model_preference)
         return model_label
 
     def _cancel_watcher(self):
@@ -1720,6 +1792,7 @@ class Engine:
             self._checker_running = True
         try:
             # Outside the lock: a hung checker must not block /api/state for 30 seconds.
+            checker_started = time.monotonic()
             if step == "baseline":
                 result = baseline.run_checks(paths.project, track, env=env, **options)
             elif track == "promptfoo":
@@ -1729,6 +1802,9 @@ class Engine:
         finally:
             with self._lock:
                 self._checker_running = False
+        diaglog.event(log, "checker.finished", step=step, which=which, track=track,
+                      seconds=round(time.monotonic() - checker_started, 2),
+                      exit_code=result.get("exit_code") if isinstance(result, dict) else None)
         with self._lock:
             if self.paths is not paths or self._status(step) != "active":
                 raise EngineError("checker_stale", "That checker run was for an earlier state, so it was not saved.")
@@ -1783,6 +1859,8 @@ class Engine:
                 self._sync_fix()
                 result = gates.check_fix(self.paths, s, self._fix_facts(), report, self._track())
             s["last_check"] = result
+            if not result["ok"]:
+                diaglog.event(log, "gate.not_passed", step=step)
             if result["ok"]:
                 if self._cli_active(step):
                     self._stop_cli()  # a finished step's chat closes, so the next step can open its own by itself
@@ -1811,6 +1889,7 @@ class Engine:
             self._save()
 
     def _mark_done(self, step):
+        diaglog.event(log, "step.done", step=step)
         part = self._part_of(step)
         if part.progress_key is not None:
             self._progress_of(part)["done"].append(step)

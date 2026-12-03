@@ -113,6 +113,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var runFolder: URL { home.appendingPathComponent("run") }
 
+    // What the server prints to standard error goes to logs/launcher.log in the storage folder, appended, so a
+    // failure at start-up survives a double-click launch. Past about 256 KB the older half is dropped. Every step
+    // ignores failure: the log never stops the launch.
+    private func launcherLogFile() -> URL {
+        let folder = home.appendingPathComponent("logs")
+        let file = folder.appendingPathComponent("launcher.log")
+        let limit = 256 * 1024
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                 attributes: [.posixPermissions: 0o700])
+        if let data = try? Data(contentsOf: file), data.count > limit {
+            try? data.suffix(limit / 2).write(to: file)
+        }
+        return file
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if anotherInstanceIsRunning() {
             NSApp.terminate(nil)
@@ -304,8 +319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             started.signal()
             DispatchQueue.main.async { self?.serverEnded(code) }
         }
-        guard controller.start(python: python, archive: archive, port: port,
-                               logFile: runFolder.appendingPathComponent("server.log")) else {
+        guard controller.start(python: python, archive: archive, port: port, logFile: launcherLogFile()) else {
             fail(Messages.serverUnreadable)
             return
         }

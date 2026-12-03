@@ -65,6 +65,70 @@ function renderTextSize(ctx) {
   );
 }
 
+// ---- help -----------------------------------------------------------------------
+
+// The preview dialog's body: every file that would go into the report, its size, and where it would be saved.
+export function diagnosticsDialogBody(w, preview) {
+  return [
+    h(
+      'div',
+      { class: 'reset-dialog', id: 'diagnostics-dialog' },
+      h('p', null, w.preview_lead),
+      h(
+        'ul',
+        { id: 'diagnostics-files' },
+        preview.files.map((file) => h('li', null, `${file.name} (${fmt(w.preview_size, { size: file.size })})`)),
+      ),
+      h('p', { id: 'diagnostics-folder' }, fmt(w.preview_folder, { folder: preview.folder })),
+      h('p', { id: 'diagnostics-never' }, w.preview_never),
+    ),
+  ];
+}
+
+function renderHelp(ctx) {
+  const w = words(ctx).help;
+  const chosen = ctx.state.settings.log_detail;
+  const result = ctx.local('help-result');
+  return h(
+    'section',
+    { class: 'settings-group', id: 'settings-help', key: 'help', 'aria-labelledby': 'settings-help-title' },
+    h('h2', { id: 'settings-help-title' }, w.heading),
+    h('p', null, w.intro),
+    h(
+      'div',
+      { class: 'row' },
+      actionButton(ctx, { label: w.export_button, id: 'help-export', busyKey: 'help-export', busyLabel: '…', kind: 'primary', onClick: () => ctx.actions.exportDiagnostics() }),
+      actionButton(ctx, { label: w.open_button, id: 'help-open', busyKey: 'help-open', busyLabel: '…', onClick: () => ctx.actions.openLogsFolder() }),
+    ),
+    result ? h('p', { class: 'callout callout-good', id: 'help-result', role: 'status' }, result.message) : null,
+    h(
+      'div',
+      { class: 'term-model', id: 'help-detail', role: 'radiogroup', 'aria-label': w.detail_label },
+      h('span', { class: 'hint', 'aria-hidden': 'true' }, w.detail_label),
+      h(
+        'div',
+        { class: 'seg' },
+        ['normal', 'detailed'].map((value) =>
+          h(
+            'label',
+            { class: 'seg-opt', key: value },
+            h('input', {
+              type: 'radio',
+              name: 'log-detail',
+              value,
+              checked: chosen === value,
+              'aria-describedby': 'help-detail-note',
+              onChange: () => ctx.actions.setLogDetail(value),
+            }),
+            h('span', null, w[`detail_${value}`]),
+          ),
+        ),
+      ),
+      h('span', { class: 'hint', id: 'help-detail-note' }, w.detail_hint),
+    ),
+  );
+}
+
 // ---- resets -------------------------------------------------------------------
 
 // The confirmation dialog's body: what is cleared, what is kept, where the backup goes.
@@ -231,6 +295,7 @@ export function renderSettings(ctx) {
     h('div', { class: 'row' }, actionButton(ctx, { label: s.close, id: 'settings-close', onClick: () => ctx.actions.closeSettings() })),
     renderTextSize(ctx),
     renderSetupGroup(ctx),
+    renderHelp(ctx),
     renderReset(ctx),
     renderVersion(ctx),
     showDemo ? renderDemoGroup(ctx) : null,

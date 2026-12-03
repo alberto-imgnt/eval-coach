@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
@@ -17,9 +18,11 @@ import threading
 import time
 from pathlib import Path
 
-from . import hostos, models, project, resources
+from . import diaglog, hostos, models, project, resources
 from . import state as store
 from .state import CorruptStateError
+
+log = logging.getLogger(__name__)
 
 ITEM_IDS = ("track", "python", "node", "promptfoo", "cli", "working_test", "project")
 PROMPTFOO_ITEMS = ("node", "promptfoo")
@@ -84,10 +87,19 @@ class SystemRunner:
     """Runs real programs. Tests replace this with a fake."""
 
     def run(self, argv, timeout, env=None, cwd=None, on_tick=None, cancel=None):
+        started = time.monotonic()
+        result = self._run(argv, timeout, env, cwd, on_tick, cancel)
+        diaglog.event(log, "setup.command", program=Path(str(argv[0])).stem if argv else "", exit_code=result.code,
+                      started=result.started, timed_out=result.timed_out, cancelled=result.cancelled,
+                      seconds=round(time.monotonic() - started, 2))
+        return result
+
+    def _run(self, argv, timeout, env, cwd, on_tick, cancel):
         try:
             proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, env=env, cwd=cwd, **hostos.popen_flags())
         except OSError as exc:
+            diaglog.failure(log, "setup.command_not_started", exc, program=Path(str(argv[0])).stem if argv else "")
             return Result(code=-1, stderr=str(exc), started=False)
         out, err = bytearray(), bytearray()
         readers = [threading.Thread(target=self._drain, args=(proc.stdout, out), daemon=True),
@@ -315,8 +327,8 @@ class Preflight:
                 recipes = self._for_platform(data["recipes"])
                 if recipes:  # an override written for another computer has nothing to offer here
                     return recipes
-            except (CorruptStateError, OSError, KeyError, TypeError, ValueError):
-                pass
+            except (CorruptStateError, OSError, KeyError, TypeError, ValueError) as exc:
+                diaglog.failure(log, "setup.recipe_override_ignored", exc)
         data = json.loads(resources.read_text("content/cli-recipes.json"))
         self._validate_recipes(data)
         return self._for_platform(data["recipes"])
@@ -372,7 +384,8 @@ class Preflight:
             data = store.read_json(self.path)
         except FileNotFoundError:
             data = None
-        except (CorruptStateError, OSError):
+        except (CorruptStateError, OSError) as exc:
+            diaglog.failure(log, "setup.state_unreadable", exc)
             data = None
             self.load_problem = True
         default = self._new_data()
@@ -534,12 +547,19 @@ class Preflight:
         self.publish()
 
         def run():
+            started = time.monotonic()
+            diaglog.event(log, "setup.job_started", kind=kind)
+            status = "ok"
             try:
                 target(job)
             except Exception as exc:  # noqa: BLE001 - a job must never kill the thread silently
+                status = "error"
+                diaglog.failure(log, "setup.job_failed", exc, level=logging.ERROR, kind=kind)
                 if kind in ITEM_IDS:
                     self._set(kind, "failed", "check_error", error=f"{type(exc).__name__}: {exc}")
             finally:
+                diaglog.event(log, "setup.job_finished", kind=kind, status=status,
+                              seconds=round(time.monotonic() - started, 2))
                 with self._lock:
                     job.running = False
                     self._job = None
@@ -589,6 +609,7 @@ class Preflight:
         try:
             check(*args)
         except Exception as exc:  # noqa: BLE001
+            diaglog.failure(log, "setup.check_failed", exc, level=logging.ERROR, item=item)
             self._set(item, "failed", "check_error", error=f"{type(exc).__name__}: {exc}")
 
     def _job_check_all(self, job):
@@ -1089,7 +1110,8 @@ class Preflight:
             folder.mkdir(parents=True, exist_ok=True)
             result = self.runner.run(argv, seconds, env=env, cwd=str(folder), cancel=record.cancel)
             passed = result.started and result.code == 0 and not result.timed_out and not result.cancelled
-        except Exception:  # noqa: BLE001 - whatever went wrong, the visible test is the way forward
+        except Exception as exc:  # noqa: BLE001 - whatever went wrong, the visible test is the way forward
+            diaglog.failure(log, "setup.ai_test_failed", exc)
             passed = False
         recorded = False
         with self._lock:

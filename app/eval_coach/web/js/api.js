@@ -112,6 +112,28 @@ export async function apiGet(path) {
   throw new ApiError(`http_${resp.status}`, statusMessage(resp.status));
 }
 
+// Tells the app about a page error so it lands in the diagnostic log. Fire and forget: it never throws, never shows
+// anything and never reports its own failure. Errors the server already refused (ApiError) are logged there.
+export function logBrowserError(err, area) {
+  if (!token || !(err instanceof Error) || err instanceof ApiError) return;
+  const body = {
+    kind: String(err.name || 'Error').slice(0, 40),
+    message: String(err.message || '').slice(0, 300),
+    area: String(area || '').slice(0, 80),
+    stack: String(err.stack || '').slice(0, 1500),
+  };
+  try {
+    fetch('/api/log/client', {
+      method: 'POST',
+      headers: { 'X-Eval-Token': token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    }).catch(() => {});
+  } catch {
+    // Nothing more can be done about a failed report.
+  }
+}
+
 export async function apiPost(path, data) {
   let resp;
   try {
